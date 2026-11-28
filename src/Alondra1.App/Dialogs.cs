@@ -283,6 +283,7 @@ public static class Dialogs
             }, tagId => model.Rules?.RulesUsing(tagId) ?? 0)),
             ("Mail rules", "Filter", Rules.RuleUi.RulesPage(model, () => window)),
             ("Blocked senders", "Alert", Rules.RuleUi.BlockedPage(model, () => window)),
+            ("Usage & limits", "Chart", Tasks.PlanUi.UsagePage(model)),
             ("About", "Chat", about),
         };
         var grid = new Grid();

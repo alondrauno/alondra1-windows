@@ -1174,6 +1174,42 @@ public sealed partial class TodoViewModel : ObservableObject
 
     // ---------- Lists and groups ----------
 
+    /// <summary>Lists a plan can be added to, in sidebar order.</summary>
+    public IReadOnlyList<(string Id, string Name)> PlanDestinations() =>
+        _board?.Lists.Select(list => (list.Id, list.Name)).ToList() ?? [];
+
+    /// <summary>Saves the selected rows of a Plan for me preview (one undoable change), tags them and opens the result.</summary>
+    public async Task SavePlanAsync(Alondra1.Core.Planning.PlanDraft draft, string? newListName, string? listId, bool includeDates, bool myDay, string? tagId)
+    {
+        if (_board is null)
+            throw new ArgumentException("Tasks aren't available because the task database couldn't be opened.");
+        if (myDay)
+            listId = _board.DefaultList.Id;
+        TaskBoard.SavedPlan saved;
+        try
+        {
+            saved = await _board.SavePlanAsync(newListName, listId, draft.Tasks, includeDates, myDay);
+        }
+        catch (TodoStorageException ex)
+        {
+            throw new ArgumentException(ex.Message, ex);
+        }
+        if (tagId is not null && _services.Tags is { } tags)
+        {
+            try
+            {
+                await tags.SetTagAsync(Alondra1.Core.Tags.TagRules.Task, saved.TaskIds.ToList(), tagId, true);
+            }
+            catch (Alondra1.Core.Tags.TagException)
+            {
+                // The tasks are saved; a tag at its limit is not a reason to fail the plan.
+            }
+        }
+        Select(myDay ? "smart:" + SmartView.MyDay : "list:" + saved.ListId);
+        var n = saved.TaskIds.Count;
+        Toast($"Plan saved · {n} {(n == 1 ? "task" : "tasks")}", canUndo: true);
+    }
+
     public Task<TaskList?> AddListAsync(string name, string? groupId) =>
         RunWithResult(() => _board!.AddListAsync(name, groupId));
 

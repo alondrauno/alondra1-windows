@@ -218,6 +218,12 @@ public partial class TodoView : UserControl
             model.Select("list:" + list.Id);
     }
 
+    private void PlanForMe_Click(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+            PlanUi.Show(Owner, model.Host);
+    }
+
     private async void NewGroup_Click(object sender, RoutedEventArgs e)
     {
         if (Model is not { } model)

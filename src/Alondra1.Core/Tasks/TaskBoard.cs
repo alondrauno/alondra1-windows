@@ -374,6 +374,64 @@ public sealed class TaskBoard
 
     // ---------- Lists and groups ----------
 
+    /// <summary>What a saved plan created.</summary>
+    public sealed record SavedPlan(string ListId, bool NewList, IReadOnlyList<string> TaskIds);
+
+    /// <summary>
+    /// Plan for me (FEATURES_EXTENSION Part A §4): the selected rows become ordinary incomplete tasks in one undoable
+    /// change, in a new list (<paramref name="newListName"/>) or after the tasks of <paramref name="listId"/>; My Day
+    /// and due dates only when chosen. Estimates stay preview information and no reminders are created.
+    /// </summary>
+    public async Task<SavedPlan> SavePlanAsync(string? newListName, string? listId, IReadOnlyList<Planning.PlanDraftTask> rows, bool includeDates, bool myDay)
+    {
+        var chosen = rows.Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Title)).ToList();
+        if (chosen.Count == 0)
+            throw new ArgumentException("Select at least one task.");
+        var changes = new TodoChangeSet();
+        string target;
+        if (newListName is not null)
+        {
+            if (newListName.Trim().Length == 0)
+                throw new ArgumentException("Give the list a name.");
+            var list = new TaskList
+            {
+                Name = Clean(newListName.Length > 200 ? newListName[..200] : newListName, "Plan"),
+                CreatedUtc = Now,
+                Position = _lists.Count == 0 ? 0 : _lists.Values.Max(item => item.Position) + 1,
+            };
+            changes.UpsertLists.Add(list);
+            target = list.Id;
+        }
+        else
+        {
+            target = listId is not null && _lists.ContainsKey(listId) ? listId : throw new ArgumentException("That list no longer exists. Choose another destination.");
+        }
+
+        var siblings = _tasks.Values.Where(task => task.ListId == target).Select(task => task.Position).ToList();
+        var position = siblings.Count == 0 ? 0 : siblings.Max() + 1;
+        foreach (var row in chosen)
+        {
+            var task = new TodoTask
+            {
+                ListId = target,
+                Title = Clean(row.Title, "Untitled task"),
+                Notes = row.Description.Trim(),
+                Important = row.Important,
+                CreatedUtc = Now,
+                ModifiedUtc = Now,
+                Position = position++,
+                DueDate = includeDates ? row.Date : null,
+                MyDayDate = myDay ? Today : null,
+                Subtasks = row.Subtasks.Where(s => s.Trim().Length > 0).Select(s => new Subtask { Title = Clean(s, "Step") }).ToList(),
+            };
+            Normalize(task);
+            changes.UpsertTasks.Add(task);
+        }
+
+        await CommitAsync("Plan for me", changes).ConfigureAwait(true);
+        return new SavedPlan(target, newListName is not null, changes.UpsertTasks.Select(t => t.Id).ToList());
+    }
+
     public async Task<TaskList> AddListAsync(string name, string? groupId = null, string? color = null)
     {
         var list = new TaskList

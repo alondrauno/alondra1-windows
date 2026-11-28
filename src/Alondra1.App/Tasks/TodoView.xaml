@@ -187,6 +187,10 @@
       <!-- ===== Sidebar ===== -->
       <Border x:Name="SidebarPane" Style="{StaticResource Pane}" Margin="0,0,6,0" Panel.ZIndex="2">
         <DockPanel Margin="6">
+          <Button DockPanel.Dock="Bottom" Style="{StaticResource QuietButton}" Click="PlanForMe_Click" HorizontalAlignment="Left" Margin="0,2,0,0"
+                  AutomationProperties.Name="Plan for me" AutomationProperties.AutomationId="PlanForMe" ToolTip="Describe what you want to do and get a list of tasks to review">
+            <StackPanel Orientation="Horizontal"><ui:Alondra1Icon Kind="Sparkles" IconSize="15" Margin="0,0,6,0" Foreground="{DynamicResource BlueBrush}"/><TextBlock Text="Plan for me"/></StackPanel>
+          </Button>
           <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
             <Button Style="{StaticResource QuietButton}" Click="NewList_Click" AutomationProperties.Name="New list" ToolTip="New list (Ctrl+Shift+N)">
               <StackPanel Orientation="Horizontal"><ui:Alondra1Icon Kind="Add" IconSize="15" Margin="0,0,6,0" Foreground="{DynamicResource BlueBrush}"/><TextBlock Text="New list"/></StackPanel>
