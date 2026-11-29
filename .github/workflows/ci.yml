@@ -64,7 +64,7 @@ jobs:
           ./scripts/check-environment.ps1 -Environment dev -Path out/dev
 
   docs-links:
-    runs-on: [self-hosted, Linux]
+    runs-on: [self-hosted, Linux, local]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Check relative links in Markdown
@@ -74,7 +74,7 @@ jobs:
           fail: true
 
   secrets-scan:
-    runs-on: [self-hosted, Linux]
+    runs-on: [self-hosted, Linux, local]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
