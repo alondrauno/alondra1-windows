@@ -105,4 +105,20 @@ public class PlanningTests
         await Assert.ThrowsAsync<ArgumentException>(() => board.SavePlanAsync(null, home.Id, d.Tasks.Select(t => { var c = t.Clone(); c.Include = false; return c; }).ToList(), false, false));
         await Assert.ThrowsAsync<ArgumentException>(() => board.SavePlanAsync(null, "missing", d.Tasks, false, false));
     }
+
+    // Analytics spec §8.1/§8.2: a plan without Plan for me shows the plan banner; the words are the same everywhere.
+    [Fact]
+    public void PlanGateFollowsTheServer()
+    {
+        var notEntitled = (JsonObject)JsonNode.Parse("""{"enabled":true,"quota":{"plan":"free","limit":0,"used":0,"remaining":0,"entitled":false}}""")!;
+        var entitled = (JsonObject)JsonNode.Parse("""{"enabled":true,"quota":{"plan":"personal","limit":100,"used":0,"remaining":100,"entitled":true}}""")!;
+        var older = (JsonObject)JsonNode.Parse("""{"enabled":true,"quota":{"plan":"free","limit":10,"used":0,"remaining":10}}""")!;
+        Assert.False(PlanningModel.Entitled(notEntitled));
+        Assert.True(PlanningModel.Entitled(entitled));
+        Assert.True(PlanningModel.Entitled(older)); // a server without the field: the form stays, the server decides
+        Assert.Equal(PlanningModel.GatePlanBody, PlanningModel.ErrorMessage("PLAN_REQUIRED", "x"));
+        Assert.EndsWith("/pricing/", PlanningModel.PlansUrl.ToString());
+        var usage = (JsonObject)JsonNode.Parse("""{"available":true,"quota":{"plan":"free","scope":"user","limit":0,"used":0,"remaining":0,"resets_at":"2026-12-01T00:00:00Z","entitled":false}}""")!;
+        Assert.Equal(["Plan for me is part of Personal and Friends & Family. Your plan doesn't include it."], PlanningModel.UsageLines(usage, _ => ""));
+    }
 }

@@ -72,6 +72,7 @@ public static class PlanUi
         string? failure = null;
         PlanningException? failed = null;
         var signedIn = false;
+        var planGate = false; // the space's plan has no Plan for me (analytics spec §8.1)
         var destination = NewList;
         var includeDates = false;
         string? tagId = null;
@@ -87,7 +88,7 @@ public static class PlanUi
         topic.TextChanged += (_, _) =>
         {
             if (createButton is not null)
-                createButton.IsEnabled = signedIn && topic.Text.Trim().Length > 0 && topic.Text.Length <= PlanningModel.MaxTopic;
+                createButton.IsEnabled = signedIn && !planGate && topic.Text.Trim().Length > 0 && topic.Text.Length <= PlanningModel.MaxTopic;
             if (placeholder is not null)
                 placeholder.Visibility = topic.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (tooLongText is not null)
@@ -167,7 +168,9 @@ public static class PlanUi
             panel.Children.Add(options);
             panel.Children.Add(Text("AI-assisted suggestions. You're always in control. What you type here is sent to the Alondra1 planning service and its AI provider (Azure OpenAI) to make the plan; nothing else from your account is sent. Don't enter confidential information.", 12, muted: true));
             if (!signedIn)
-                panel.Children.Add(Text("Plan for me needs an Alondra1 account. Sign in from Settings → Cloud; your lists stay as they are."));
+                panel.Children.Add(Gate(PlanningModel.GateAccountTitle, PlanningModel.GateAccountBody + " Sign in or create an account in Settings → Cloud."));
+            else if (planGate)
+                panel.Children.Add(Gate(PlanningModel.GatePlanTitle, PlanningModel.GatePlanBody));
             if (Failure() is { } f)
                 panel.Children.Add(f);
 
@@ -181,7 +184,7 @@ public static class PlanUi
             else
             {
                 var create = Dialogs.Primary("Create my plan", () => Generate(PlanMode.Create, null));
-                create.IsEnabled = signedIn && topic.Text.Trim().Length > 0 && topic.Text.Length <= PlanningModel.MaxTopic;
+                create.IsEnabled = signedIn && !planGate && topic.Text.Trim().Length > 0 && topic.Text.Length <= PlanningModel.MaxTopic;
                 AutomationProperties.SetAutomationId(create, "CreatePlan");
                 createButton = create;
                 footer.Children.Add(Dialogs.Button("Not now", window.Close));
@@ -371,6 +374,12 @@ public static class PlanUi
                 draft = PlanningModel.DraftOf(plan);
                 edited = false;
             }
+            catch (PlanningException ex) when (ex.Code == "PLAN_REQUIRED")
+            {
+                if (mine != generation)
+                    return;
+                planGate = true;
+            }
             catch (PlanningException ex)
             {
                 if (mine != generation)
@@ -411,12 +420,37 @@ public static class PlanUi
         window.Loaded += async (_, _) =>
         {
             signedIn = demo is not null || (client is not null && await client.IsSignedInAsync(CancellationToken.None));
+            if (signedIn && demo is null && client is not null)
+            {
+                try { planGate = !PlanningModel.Entitled(await client.QuotaAsync(CancellationToken.None)); }
+                catch (Exception) { /* offline or unavailable: the form stays; generate reports any problem */ }
+            }
             Render();
             if (draft is null)
                 topic.Focus();
         };
         Render();
         window.ShowDialog();
+    }
+
+    /// <summary>The inline unlock banner in the feature surface (analytics spec §8.2), never a start-up pop-up.</summary>
+    private static Border Gate(string title, string body)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        var plans = Dialogs.Button("View plans", () =>
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PlanningModel.PlansUrl.ToString()) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { /* no browser */ }
+        });
+        plans.HorizontalAlignment = HorizontalAlignment.Left;
+        panel.Children.Add(plans);
+        var border = new Border { Child = panel, Padding = new Thickness(12), Margin = new Thickness(0, 4, 0, 8), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1) };
+        border.SetResourceReference(Border.BackgroundProperty, "SubtleBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        AutomationProperties.SetName(border, title);
+        return border;
     }
 
     /// <summary>The position of Usage &amp; limits in Settings (see Dialogs.ShowSettings).</summary>

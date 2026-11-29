@@ -25,6 +25,10 @@ public sealed class PlanningClient(CloudAccount account, CloudSyncEngine? sync)
     public Task<JsonObject> GenerateAsync(JsonObject body, CancellationToken ct) => Guarded(async () =>
         (JsonObject)(await account.Api.CallAsync(HttpMethod.Post, "/v1/planning/generate", body, await TenantAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false))["plan"]!);
 
+    /// <summary>GET /v1/planning/quota: whether the space's plan includes Plan for me (quota.entitled).</summary>
+    public Task<JsonObject> QuotaAsync(CancellationToken ct) => Guarded(async () =>
+        await account.Api.CallAsync(HttpMethod.Get, "/v1/planning/quota", null, await TenantAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false));
+
     public Task<JsonObject> UsageAsync(CancellationToken ct) => Guarded(async () =>
         await account.Api.CallAsync(HttpMethod.Get, "/v1/planning/usage", null, await TenantAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false));
 

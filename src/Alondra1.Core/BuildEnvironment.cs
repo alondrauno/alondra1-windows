@@ -17,6 +17,8 @@ public static class BuildEnvironment
     /// <summary>Folder below %LOCALAPPDATA%: dev data never mixes with an installed prod app.</summary>
     public const string DataFolder = "alondra1-dev";
     public const string ApiOrigin = "https://api.alondra1.dev";
+    /// <summary>The public website (plans, help) of this environment.</summary>
+    public const string WebsiteOrigin = "https://alondra1.dev";
     public static readonly Uri[] DiscoveryUrls =
         [new("https://config.alondra1.dev/manifest.json"), new("https://config2.alondra1.dev/manifest.json")];
     /// <summary>Public keys of the dev discovery signer (alondra1-infra discovery/trust/dev.json).</summary>
@@ -27,6 +29,8 @@ public static class BuildEnvironment
     public const string DisplayName = "Alondra1";
     public const string DataFolder = "alondra1";
     public const string ApiOrigin = "https://api.alondra1.com";
+    /// <summary>The public website (plans, help) of this environment.</summary>
+    public const string WebsiteOrigin = "https://alondra1.com";
     public static readonly Uri[] DiscoveryUrls =
         [new("https://config.alondra1.com/manifest.json"), new("https://config2.alondra1.com/manifest.json")];
     /// <summary>Public keys of the prod discovery signer (alondra1-infra discovery/trust/prod.json). Empty until created.</summary>

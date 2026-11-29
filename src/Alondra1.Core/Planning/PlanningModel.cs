@@ -134,8 +134,20 @@ public static class PlanningModel
         "PROVIDER_TIMEOUT" => "Planning took too long. Try again; your text is kept.",
         "PROVIDER_UNAVAILABLE" or "INVALID_PROVIDER_OUTPUT" => "The plan could not be made this time. Try again; your text is kept.",
         "ACCOUNT_SUSPENDED" => "Plan for me is turned off for this account. Your lists are still available.",
+        "PLAN_REQUIRED" => GatePlanBody,
         _ => string.IsNullOrWhiteSpace(fallback) ? "The plan could not be made. Try again." : fallback,
     };
+
+    // The inline unlock banner (analytics spec §8.2): the same words on every client.
+    public const string GateAccountTitle = "Unlock Magic with an Alondra1 account";
+    public const string GateAccountBody = "Create an account or sign in, then choose a plan to use AI-powered productivity features. Your existing local tasks, notes and other data stay on your device unless you choose to synchronize them.";
+    public const string GatePlanTitle = "Plan for me is part of Personal and Friends & Family";
+    public const string GatePlanBody = "Your plan doesn't include AI features. Your tasks and lists are not affected. Payments are not open yet; plans can't be bought in the app.";
+    public static Uri PlansUrl => new($"{BuildEnvironment.WebsiteOrigin}/pricing/");
+
+    /// <summary>quota.entitled from GET /v1/planning/quota (or /usage): false only when the server says the plan has no Plan for me.</summary>
+    public static bool Entitled(JsonObject response) =>
+        response["quota"] is not JsonObject q || q["entitled"] is not JsonValue v || !v.TryGetValue<bool>(out var e) || e;
 
     /// <summary>The lines of Settings → Usage &amp; limits from GET /v1/planning/usage. Counts only, never costs.</summary>
     public static IReadOnlyList<string> UsageLines(JsonObject usage, Func<string, string> formatDate)
@@ -144,6 +156,8 @@ public static class PlanningModel
             return ["Plan for me is unavailable right now."];
         if (usage["quota"] is not JsonObject q)
             return [];
+        if (!Entitled(usage))
+            return ["Plan for me is part of Personal and Friends & Family. Your plan doesn't include it."];
         static int N(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0;
         var who = Str(q["scope"]) == "tenant" ? "this space" : "you";
         var remaining = N(q, "remaining");
