@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows]
     env:
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -43,7 +43,7 @@ jobs:
 
   environments:
     # Both builds (completion spec v1.1 §8.2): each must contain only its own environment's endpoints.
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows]
     env:
       DOTNET_NOLOGO: "1"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -64,7 +64,7 @@ jobs:
           ./scripts/check-environment.ps1 -Environment dev -Path out/dev
 
   docs-links:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Check relative links in Markdown
@@ -74,7 +74,7 @@ jobs:
           fail: true
 
   secrets-scan:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
