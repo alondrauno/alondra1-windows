@@ -366,8 +366,15 @@ public partial class MainWindow : Window
             _model.Search.Choose(SearchScopes.ParseReach(reach["--search-scope=".Length..]));
         if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--search=", StringComparison.Ordinal)) is { } search)
             SearchBox.Text = search["--search=".Length..];
+        // --select=<view key> (myday, list:<id>) or list-name:<name> for a list found by its name (snapshots of imported data).
         if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--select=", StringComparison.Ordinal)) is { } select)
-            _model.Todo.Select(select["--select=".Length..]);
+        {
+            var key = select["--select=".Length..];
+            if (key.StartsWith("list-name:", StringComparison.Ordinal)
+                && _model.Todo.Board?.Snapshot().Lists.FirstOrDefault(list => list.Name == key["list-name:".Length..]) is { } named)
+                key = "list:" + named.Id;
+            _model.Todo.Select(key);
+        }
             Trace("await Task.Delay(1500);");
         await Task.Delay(1500);
         if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--detail", StringComparison.Ordinal)) is not null && _model.Todo.Items.FirstOrDefault() is { } first)

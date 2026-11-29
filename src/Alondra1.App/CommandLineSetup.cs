@@ -10,14 +10,18 @@ namespace Alondra1.App;
 ///                                Settings → Import configuration. Secrets are never imported this way.
 ///   --import-passwords=&lt;file&gt;  reads mail passwords from a local test file (USER1=… PASSWORD1=… lines, the format of
 ///                                ALONDRA1_LIVE_MAIL_FILE) and saves them with DPAPI for the accounts whose address matches.
+///   --import-todo=&lt;file&gt;       adds tasks and lists from an Alondra1 to-do JSON document (the Tasks → Import format and
+///                                validation; new identifiers, nothing existing changes). Tasks without a list go to the
+///                                default list. Used for marketing captures in a throwaway --home folder (AL1-SPEC-0014 §9).
 /// Results go to logs\setup.log. Passwords are never written to config.json, logs, or the console.
 /// </summary>
 public static class CommandLineSetup
 {
     public static bool Requested(string[] args) =>
-        args.Any(arg => arg.StartsWith("--import-config=", StringComparison.Ordinal) || arg.StartsWith("--import-passwords=", StringComparison.Ordinal));
+        args.Any(arg => arg.StartsWith("--import-config=", StringComparison.Ordinal) || arg.StartsWith("--import-passwords=", StringComparison.Ordinal)
+            || arg.StartsWith("--import-todo=", StringComparison.Ordinal));
 
-    /// <summary>Runs the requested steps. Returns 0 on success, 2 for an invalid configuration, 3 for a password problem.</summary>
+    /// <summary>Runs the requested steps. Returns 0 on success, 2 for an invalid configuration, 3 for a password problem, 4 for a to-do import problem.</summary>
     public static async Task<int> RunAsync(AppServices services, string[] args)
     {
         var log = new List<string>();
@@ -28,6 +32,8 @@ public static class CommandLineSetup
                 code = ImportConfig(services, configPath, log);
             if (code == 0 && Value(args, "--import-passwords=") is { } passwordPath)
                 code = await ImportPasswordsAsync(services, passwordPath, log).ConfigureAwait(true);
+            if (code == 0 && Value(args, "--import-todo=") is { } todoPath)
+                code = await ImportTodoAsync(services, todoPath, log).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ConfigFormatException)
         {
@@ -37,6 +43,37 @@ public static class CommandLineSetup
 
         Write(services, log, code);
         return code;
+    }
+
+    private static async Task<int> ImportTodoAsync(AppServices services, string path, List<string> log)
+    {
+        if (services.Tasks is not { } board)
+        {
+            log.Add("import-todo: the task database is not available");
+            return 4;
+        }
+
+        var plan = Alondra1.Core.Tasks.TodoTransfer.PrepareImport(File.ReadAllText(path), board.Snapshot());
+        if (!plan.Ok)
+        {
+            log.Add("import-todo: invalid, nothing changed");
+            log.AddRange(plan.Errors.Select(error => "  error: " + error));
+            return 4;
+        }
+
+        var data = plan.Data!;
+        var fallback = data.Lists.FirstOrDefault(list => list.Name == "Imported tasks");
+        var home = board.Snapshot().Lists.FirstOrDefault(list => list.IsDefault);
+        if (fallback is not null && home is not null)
+        {
+            foreach (var task in data.Tasks.Where(task => task.ListId == fallback.Id))
+                task.ListId = home.Id;
+            data.Lists.Remove(fallback);
+        }
+
+        await board.ImportAsync(data).ConfigureAwait(true);
+        log.Add($"import-todo: added {plan.Summary}");
+        return 0;
     }
 
     private static int ImportConfig(AppServices services, string path, List<string> log)

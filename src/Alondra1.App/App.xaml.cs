@@ -70,8 +70,10 @@ public partial class App : Application
             }
         }
 
-        // Diagnostics for demo runs: --theme=light|dark overrides the theme for this session only.
-        if (demo && Arguments.FirstOrDefault(argument => argument.StartsWith("--theme=", StringComparison.Ordinal)) is { } theme
+        // Diagnostics for demo runs and for an explicit --home folder (snapshots, marketing captures): --theme=light|dark
+        // overrides the theme for this session; a normal start never reads it.
+        var forceable = demo || Arguments.Any(argument => argument.StartsWith("--home=", StringComparison.Ordinal));
+        if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--theme=", StringComparison.Ordinal)) is { } theme
             && Enum.TryParse<ThemePreference>(theme["--theme=".Length..], ignoreCase: true, out var forced))
             Services.Config.Appearance.Theme = forced;
         ThemeService.ForceHighContrast = demo && Arguments.Contains("--high-contrast");
