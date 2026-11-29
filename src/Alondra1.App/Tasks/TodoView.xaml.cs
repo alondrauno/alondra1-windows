@@ -218,6 +218,12 @@ public partial class TodoView : UserControl
             model.Select("list:" + list.Id);
     }
 
+    private async void SharedLists_Click(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model)
+            await Alondra1.App.Cloud.SharedListsUi.ShowAsync(Owner, model.Host.Cloud);
+    }
+
     private void PlanForMe_Click(object sender, RoutedEventArgs e)
     {
         if (Model is { } model)
