@@ -233,6 +233,7 @@ public static class CloudDialogs
             {
                 await cloud.Account!.VerifyAsync(email.Text, challenge, code.Text, CancellationToken.None);
                 await cloud.SyncAsync();
+                await cloud.RefreshAttachmentAccessAsync();
                 await redraw();
             }
             catch (CloudApiException ex)

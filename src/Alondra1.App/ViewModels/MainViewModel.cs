@@ -63,6 +63,7 @@ public sealed partial class MainViewModel : ObservableObject
         AccountsCommand = new RelayCommand(() => AccountRequested?.Invoke(null));
         Cloud = new Alondra1.App.Cloud.CloudController(services);
         Todo = new Alondra1.App.Tasks.TodoViewModel(services, this);
+        Cloud.AttachmentAccessChanged += access => Todo.AttachmentAccess = access;
         Notes = new Alondra1.App.Notes.NotesViewModel(services, this);
         if (services.Tags is { } tagBoard)
         {
@@ -1832,7 +1833,10 @@ public sealed partial class MainViewModel : ObservableObject
         var account = OrganizerAccount();
         if (account is null)
         {
-            OrganizerNotice = OrganizerCopy.ManualUnavailable;
+            // No account at all is not a mail-only account: say what to add (as the view without data does).
+            OrganizerNotice = _services.Config.Accounts.Count == 0
+                ? "Add a Microsoft 365 or Google account to use this view."
+                : OrganizerCopy.ManualUnavailable;
             OnPropertyChanged(nameof(OrganizerNotice));
             return;
         }

@@ -16,6 +16,7 @@ and is authoritative. Never bypass them with --no-verify.
 from __future__ import annotations
 
 import datetime as _dt
+import fnmatch
 import hashlib
 import json
 import os
@@ -45,15 +46,18 @@ def is_ui(path: str, cfg: dict) -> bool:
     return any(path == p or (p.endswith("/") and path.startswith(p)) for p in cfg["uiPaths"])
 
 
-def config_hash(cfg: dict) -> str:
-    """Hash of the gate itself: its configuration, this tool and the test sources it runs."""
+def config_hash(cfg: dict, tree: str) -> str:
+    """Hash of the gate itself (its configuration, this tool and the test sources it runs) as they are in `tree`: the
+    staged tree for a report and a commit, the pushed commit's tree for pre-push, never the working copy."""
     h = hashlib.sha256()
+    listed = git("ls-tree", "-r", "--name-only", tree).splitlines()
     files = set(cfg.get("configFiles", [])) | {"ui-gate.json", "tools/quality_gate.py"}
     for pattern in cfg.get("configGlobs", []):
-        files |= {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern) if p.is_file()}
-    for name in sorted(files):
+        files |= {name for name in listed if fnmatch.fnmatchcase(name, pattern)}
+    for name in sorted(files & set(listed)):
         h.update(name.encode())
-        h.update((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
+        blob = subprocess.run(["git", "cat-file", "blob", f"{tree}:{name}"], cwd=ROOT, check=True, capture_output=True).stdout
+        h.update(blob.replace(b"\r\n", b"\n"))
     return h.hexdigest()[:16]
 
 
@@ -139,7 +143,7 @@ def gate(cfg: dict) -> int:
     status = "passed" if all(c["status"] == "passed" for c in checks if c["required"]) else "failed"
     report = {
         "repository": cfg["repository"], "spec": "AL1-SPEC-0014", "gateVersion": VERSION, "tree": tree,
-        "head": git("rev-parse", "HEAD", check=False), "designSystem": design_version(cfg), "configHash": config_hash(cfg),
+        "head": git("rev-parse", "HEAD", check=False), "designSystem": design_version(cfg), "configHash": config_hash(cfg, tree),
         "environment": "local", "runner": tool_versions(cfg),
         "createdAt": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"), "checks": checks, "status": status,
     }
@@ -156,7 +160,7 @@ def gate(cfg: dict) -> int:
 
 
 def check_tree(cfg: dict, tree: str) -> int:
-    problems = problems_with(load_report(), tree, config_hash(cfg), design_version(cfg))
+    problems = problems_with(load_report(), tree, config_hash(cfg, tree), design_version(cfg))
     for p in problems:
         print("UI quality gate: " + p)
     return 1 if problems else 0

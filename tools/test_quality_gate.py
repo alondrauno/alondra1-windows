@@ -61,5 +61,14 @@ class Refusals(unittest.TestCase):
         self.assertEqual(calls, ["tree-of-new"])
 
 
+class TreeHash(unittest.TestCase):
+    def test_the_config_hash_comes_from_the_tree_not_the_working_copy(self):
+        cfg = qg.load_config()
+        tree = qg.git("rev-parse", "HEAD^{tree}")
+        with mock.patch.object(qg.Path, "read_bytes", side_effect=AssertionError("read the working copy")):
+            first = qg.config_hash(cfg, tree)
+        self.assertEqual(first, qg.config_hash(cfg, tree))
+        self.assertEqual(len(first), 16)
+
 if __name__ == "__main__":
     unittest.main()

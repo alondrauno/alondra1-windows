@@ -892,8 +892,34 @@ public sealed partial class TodoViewModel : ObservableObject
             "Reminder set for " + TodoFormat.Date(DateOnly.FromDateTime(at), Today) + " " + TodoFormat.Time(TimeOnly.FromDateTime(at)));
     }
 
+    private Alondra1.Core.Tasks.AttachmentAccess _attachmentAccess = Alondra1.Core.Tasks.AttachmentAccess.Local;
+
+    /// <summary>What the signed-in space's plan allows for attachments (set by CloudController; T18).</summary>
+    public Alondra1.Core.Tasks.AttachmentAccess AttachmentAccess
+    {
+        get => _attachmentAccess;
+        set
+        {
+            if (SetProperty(ref _attachmentAccess, value))
+            {
+                OnPropertyChanged(nameof(CanAddAttachments));
+                OnPropertyChanged(nameof(AttachmentsBlocked));
+            }
+        }
+    }
+
+    public bool CanAddAttachments => Alondra1.Core.Tasks.AttachmentAccessRules.CanAdd(AttachmentAccess);
+    public bool AttachmentsBlocked => !CanAddAttachments;
+    public string AttachmentsPlanNote => Alondra1.Core.Tasks.AttachmentAccessRules.PlanNote;
+
     public async Task AttachFilesAsync(IEnumerable<string> paths)
     {
+        // A plan without attachments: nothing is added (picker, drop or paste); files already there stay openable.
+        if (!CanAddAttachments)
+        {
+            Error(AttachmentsPlanNote);
+            return;
+        }
         if (_detailId is not { } id || _services.TaskFiles is not { } files)
             return;
         var added = new List<TaskAttachment>();

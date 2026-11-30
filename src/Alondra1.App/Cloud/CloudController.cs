@@ -84,8 +84,39 @@ public sealed partial class CloudController : ObservableObject
     }
 
     /// <summary>Resumes Cloud Sync at startup when it was on. Never throws.</summary>
+    /// <summary>What the signed-in space's plan allows for task attachments (T18); Local without an account.</summary>
+    public Alondra1.Core.Tasks.AttachmentAccess AttachmentAccess { get; private set; } = Alondra1.Core.Tasks.AttachmentAccess.Local;
+    public event Action<Alondra1.Core.Tasks.AttachmentAccess>? AttachmentAccessChanged;
+
+    /// <summary>
+    /// Asks the server what the space's plan allows for attachments, with or without Cloud Sync (a Free space cannot
+    /// sync, and its tasks must not offer files the server would refuse). Called at start, after signing in or out and
+    /// after turning sync on. Failures keep files available locally; the server still refuses uploads.
+    /// </summary>
+    public async Task RefreshAttachmentAccessAsync()
+    {
+        var access = Alondra1.Core.Tasks.AttachmentAccess.Local;
+        try
+        {
+            if (Account is { } account && await account.IsSignedInAsync(CancellationToken.None))
+            {
+                access = Alondra1.Core.Tasks.AttachmentAccess.Available;
+                var space = (Engine is not null && _enabled ? await Engine.TenantAsync() : null) ?? (await account.PersonalSpaceAsync(CancellationToken.None)).Id;
+                var limits = await account.Api.CallAsync(System.Net.Http.HttpMethod.Get, "/v1/task-files/limits", null, space, CancellationToken.None);
+                access = Alondra1.Core.Tasks.AttachmentAccessRules.Parse(limits["attachments"]?.GetValue<string>()) ?? access;
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Debug.WriteLine("Attachment access check skipped: " + ex.GetType().Name);
+        }
+        AttachmentAccess = access;
+        AttachmentAccessChanged?.Invoke(access);
+    }
+
     public async Task StartAsync()
     {
+        await RefreshAttachmentAccessAsync();
         if (Engine is null)
             return;
         try
@@ -162,6 +193,7 @@ public sealed partial class CloudController : ObservableObject
         if (_enabled)
             _periodic.Start();
         Raise();
+        await RefreshAttachmentAccessAsync();
         return status;
     }
 
@@ -244,6 +276,7 @@ public sealed partial class CloudController : ObservableObject
         _enabled = false;
         _periodic.Stop();
         await SyncAsync(); // reports "Sign in to sync" without any request
+        await RefreshAttachmentAccessAsync();
     }
 
     private async void OnLocalChange()

@@ -82,6 +82,8 @@ def todo_document() -> dict:
             out["completedUtc"] = created
         if "due" in t:
             out["dueDate"] = day(t["due"])
+        elif t.get("repeat"):
+            out["dueDate"] = day(0)  # as the app does: choosing Repeat on a task without a date makes it due today
         if my_day:
             out["myDayDate"] = day(0)
         if t.get("repeat") == "weekly":

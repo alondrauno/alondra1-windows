@@ -88,6 +88,8 @@ class Pictures(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(len(first["lists"]), 5)
         self.assertTrue(any(t["title"] == "Check passports" and t["dueDate"] == "2026-12-03" for t in first["tasks"]))
+        water = next(t for t in first["tasks"] if t["title"] == "Water the plants")
+        self.assertEqual(("2026-11-30", "Weekly"), (water["dueDate"], water["recurrence"]["frequency"]))
 
 
 if __name__ == "__main__":
