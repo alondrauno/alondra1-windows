@@ -190,7 +190,7 @@ Shown as **Soon**. There is no chat feature yet.
 - **Secrets** are stored with Windows DPAPI for your user account only.
 - **First launch** offers sample data, importing a configuration, or adding an account.
 - **Demo mode** (`--demo`) uses clearly labeled sample data in a temporary folder.
-- **No telemetry or ads.** Network access goes only to the mail and organizer accounts you add and, if you sign in to an Alondra1 account, to the Alondra1 cloud.
+- **No ads; usage statistics only if you turn them on.** Network access goes only to the mail and organizer accounts you add and to the Alondra1 cloud when you sign in or turn on usage statistics (Settings → Data: counts only, never content).
 
 ## Installation
 

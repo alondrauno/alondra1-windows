@@ -7,7 +7,7 @@
 **Alondra1** is a calm, lightweight Windows app for your mail, calendar, tasks, notes, and contacts.
 
 - **Local-first.** Your settings, local mail, tasks and notes live on your PC, and To-do and Notes work with no account or network at all.
-- **Private.** No telemetry and no ads. It connects only to the mail accounts you add and, if you choose to sign in, to the optional Alondra1 cloud.
+- **Private.** No ads, and usage statistics only if you turn them on (counts, never content). It connects only to the mail accounts you add and, if you choose, to the optional Alondra1 cloud.
 
 <p align="center">
   <img src="docs/screenshots/mail-light.png" alt="Alondra1 mail in the light theme" width="49%">

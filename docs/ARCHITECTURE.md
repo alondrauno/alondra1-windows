@@ -6,7 +6,7 @@ Alondra1 is a Windows desktop app (WPF, .NET 10) for mail, calendar, tasks, note
 
 - Settings, the local mail copy, local tasks, and credentials live in one folder in the user's profile.
 - Nothing is sent anywhere except to the mail and organizer accounts the user adds.
-- There is no telemetry. The Windows app contacts the Alondra1 cloud only after the user signs in to an Alondra1 account (Settings → Cloud).
+- Usage statistics are off by default; turned on (Settings → Data), the app sends counts only (registry values, never content, messages or stacks) to the Alondra1 cloud. Otherwise it contacts the cloud only after the user signs in (Settings → Cloud).
 
 An **optional cloud** lives in a separate repository ([ADR 0001](https://github.com/alondrauno/alondra1-backend/blob/main/docs/decisions/0001-opt-in-cloud.md), [backend spec](https://github.com/alondrauno/alondra1-backend/blob/main/docs/BACKEND_SPEC.md)): a Go API with PostgreSQL in [alondra1-backend](https://github.com/alondrauno/alondra1-backend), sharing the task contract mirrored in [`contract/`](../contract) and the notes document format and editor. The Windows app uses it for sign-in, plans, Cloud Sync of tasks and notes, and the Mail Archive ([CLOUD.md](CLOUD.md)). See [Cloud backend](#cloud-backend).
 

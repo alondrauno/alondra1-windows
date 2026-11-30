@@ -29,7 +29,7 @@ A complete, structured list of what the Windows app does: high-level **capabilit
 | 9 | [Cloud Sync](#9-cloud-sync-sync) | Enable and merge, outbox, push and pull, conflicts, pictures, status | `Core/Cloud/CloudSyncEngine.cs`, `App/Cloud/CloudController.cs` |
 | 10 | [Appearance](#10-appearance-look) | Themes, colors, backgrounds, icons, density | `App/ThemeService.cs`, `App/Themes`, `App/Shell/Background*.cs` |
 | 11 | [Settings, configuration and data](#11-settings-configuration-and-data-set) | Settings pages, configuration import and export, first run, demo, storage | `App/Dialogs.cs`, `Core/Config`, `Persistence/ConfigFileStore.cs` |
-| 12 | [Security and privacy](#12-security-and-privacy-sec) | Secrets, transport, OAuth, content isolation, no telemetry | `Persistence/DpapiSecretStore.cs`, `Core/Security`, `Providers/OAuthService.cs` |
+| 12 | [Security and privacy](#12-security-and-privacy-sec) | Secrets, transport, OAuth, content isolation, opt-in usage statistics | `Persistence/DpapiSecretStore.cs`, `Core/Security`, `Providers/OAuthService.cs` |
 | 13 | [Installation and diagnostics](#13-installation-and-diagnostics-ops) | Installer, command-line switches, snapshots, checks, crash log | `installer/`, `App/App.xaml.cs`, `App/CommandLineSetup.cs`, `App/Shell/Snapshot.cs` |
 
 ---
@@ -605,7 +605,9 @@ Code: `Persistence/DpapiSecretStore.cs`, `Core/Security/ConnectionPolicy.cs`, `P
 | SEC-OAUTH-01 | Public OAuth clients only, user-supplied client ids | Done | |
 | SEC-WEB-01 | Mail HTML and the notes editor run in isolated WebView2 hosts with strict CSP; navigation blocked | Done | |
 | SEC-FILE-01 | Stored file paths are relative and checked to stay in their folder | Done | |
-| SEC-PRIV-01 | No telemetry or ads; network goes only to added mail accounts and, if the user signs in, the Alondra1 cloud | Done | |
+| SEC-PRIV-01 | No ads; network goes only to added mail accounts and the Alondra1 cloud (after signing in, or for usage statistics the user turned on) | Done | |
+| SEC-STAT-01 | Optional usage statistics (analytics spec §3–§6): off unless turned on in Settings → Data (with a cloud, never in demo mode); random installation id made on opting in, deleted with the queue on opting out; nothing before consent; registry values only (tasks by view, lists, Plan for me gate and results, shared lists, launches, sessions); bounded queue kept a week, batches of 50, backoff; guest events sent without the token, signed-in events with it, `registration_done` links the installation after signing in | Done | `Core/Telemetry/UsageStatistics.cs`, `Cloud/CloudUsageTransport.cs`; `UsageStatisticsTests`. |
+| SEC-STAT-02 | Crash counts: a crash that ends the app leaves a marker (time and session) and is sent as `app_crashed` fatal at the next start; an error the last-resort handler catches is sent as unhandled; never a message, stack or file (`crash.txt` stays local) | Done | `Core/Telemetry/CrashMarker`; only with usage statistics on. |
 
 ## 13. Installation and diagnostics (`OPS`)
 
