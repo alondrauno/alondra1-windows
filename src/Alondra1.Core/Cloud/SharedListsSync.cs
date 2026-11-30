@@ -186,7 +186,9 @@ public sealed class SharedListsSync(CloudApi api, ISharedListsCacheStore store, 
             var doc = await DocAsync(ct).ConfigureAwait(false);
             try
             {
-                var lists = (await api.CallAsync(HttpMethod.Get, "/v1/shared-lists", cancellationToken: ct).ConfigureAwait(false))["lists"] as JsonArray ?? [];
+                // An answer without the list (a Wi-Fi sign-in page, a proxy) is not the server's: never prune on it.
+                var lists = (await api.CallAsync(HttpMethod.Get, "/v1/shared-lists", cancellationToken: ct).ConfigureAwait(false))["lists"] as JsonArray
+                    ?? throw new HttpRequestException("not the shared-list API");
                 var ids = lists.OfType<JsonObject>().Select(l => Str(l["id"])).ToHashSet();
                 foreach (var old in Arr(doc, "lists").OfType<JsonObject>().ToList())
                 {
@@ -228,6 +230,8 @@ public sealed class SharedListsSync(CloudApi api, ISharedListsCacheStore store, 
             {
                 var cached = Obj(doc, "cache")[listId] as JsonObject;
                 var detail = await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId), cancellationToken: ct).ConfigureAwait(false);
+                if (Str(detail["id"]) != listId)
+                    throw new HttpRequestException("not the shared-list API");
                 var tasks = new Dictionary<string, JsonObject>();
                 foreach (var t in (cached?["tasks"] as JsonArray ?? []).OfType<JsonObject>())
                     tasks[Str(t["id"]) ?? ""] = (JsonObject)t.DeepClone();

@@ -16,6 +16,7 @@ public class SharedListsSyncTests
     {
         public bool Online { get; set; } = true;
         public bool Member { get; set; } = true;
+        public bool Portal { get; set; }
         public HashSet<string> Refuse { get; } = [];
         public List<JsonObject> Tasks { get; } = [];
         public List<JsonObject> Comments { get; } = [];
@@ -33,6 +34,8 @@ public class SharedListsSyncTests
                 throw new HttpRequestException("offline");
             var path = request.RequestUri!.PathAndQuery;
             var method = request.Method.Method;
+            if (Portal)
+                return Json(HttpStatusCode.OK, "{}"); // a Wi-Fi sign-in page or a proxy answering in the server's place
             Calls.Add($"{method} {path}");
             var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken)) as JsonObject;
             if (path == "/v1/shared-lists")
@@ -208,5 +211,18 @@ public class SharedListsSyncTests
         await cache.DeleteAsync("acct-1", CancellationToken.None);
         Assert.Empty(Directory.GetFiles(dir));
         Directory.Delete(dir);
+    }
+
+    [Fact]
+    public async Task AnAnswerThatIsNotTheServersNeverEmptiesTheCopy()
+    {
+        var (sync, server, _) = Make();
+        server.Add("milk", "Milk");
+        await sync.RefreshListsAsync(CancellationToken.None);
+        await sync.RefreshListAsync("l1", CancellationToken.None);
+        server.Portal = true;
+        Assert.Equal(["l1"], (await sync.RefreshListsAsync(CancellationToken.None)).Select(l => l.Id));
+        Assert.True(sync.Offline);
+        Assert.Equal("Milk", (await sync.RefreshListAsync("l1", CancellationToken.None))!.Tasks.Single().Title);
     }
 }
