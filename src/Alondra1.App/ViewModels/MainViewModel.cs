@@ -565,7 +565,7 @@ public sealed partial class MainViewModel : ObservableObject
     private IRelayCommand? _trustSender;
 
     /// <summary>Theme colors for plain-text documents; set by the window from the current theme.</summary>
-    public Alondra1.Core.Html.MailHtml.PlainColors PlainColors { get; set; } = new("transparent", "#2a2940", "#4b4fa8");
+    public Alondra1.Core.Html.MailHtml.PlainColors PlainColors { get; set; } = new("transparent", "#2A2940", "#55569E");
 
     /// <summary>Switches between HTML and plain text for this message only; no re-fetch.</summary>
     public void ChooseFormat(bool html)
@@ -822,8 +822,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsDemo)
             _month = new DateTime(2026, 11, 1);
         else
-            _month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        _chosenDay = IsDemo ? 15 : DateTime.Today.Day;
+            _month = new DateTime(App.Today.Year, App.Today.Month, 1);
+        _chosenDay = IsDemo ? 15 : App.Today.Day;
         RefreshAccountChoices();
         Alondra1.Core.Config.ConfigWorkflow.NormalizeMailLayout(_services.Config);
         Scope = (IsDemo ? null : MailScope.Parse(_services.Config.Layout.MailScope)) ?? MailScope.UnifiedInbox;
@@ -2826,7 +2826,7 @@ public sealed class AppServices
     {
         if (store is null)
             return null;
-        var tags = new Alondra1.Core.Tags.TagBoard(store, new Alondra1.Core.Ports.SystemClock());
+        var tags = new Alondra1.Core.Tags.TagBoard(store, App.Clock);
         try
         {
             await tags.LoadAsync().ConfigureAwait(false);
@@ -2847,7 +2847,7 @@ public sealed class AppServices
     {
         if (store is null)
             return (null, null);
-        var clock = new Alondra1.Core.Ports.SystemClock();
+        var clock = App.Clock;
         var notes = new Alondra1.Core.Notes.NotesBoard(store, clock);
         try
         {
@@ -2878,7 +2878,7 @@ public sealed class AppServices
         try
         {
             await taskStore.InitializeAsync(CancellationToken.None).ConfigureAwait(false);
-            var board = new Alondra1.Core.Tasks.TaskBoard(taskStore, new Alondra1.Core.Ports.SystemClock());
+            var board = new Alondra1.Core.Tasks.TaskBoard(taskStore, App.Clock);
             await board.LoadAsync().ConfigureAwait(false);
             var taskFiles = new TaskFileStore(Path.Combine(root, "task-files"));
             try

@@ -24,16 +24,33 @@ public sealed record TaggedItem(string Module, string Title, string Detail, Acti
 /// </summary>
 public static class TagUi
 {
-    private static readonly Dictionary<string, Color> Palette = new()
+    // The same palettes as the Web and Android apps (design/token-map.json "tags"), per theme so each dot keeps 3:1
+    // against the surface (the earlier single palette was 2.2:1 for yellow on white).
+    private static readonly Dictionary<string, Color> PaletteLight = new()
     {
-        ["gray"] = Color.FromRgb(0x8A, 0x8F, 0x98), ["red"] = Color.FromRgb(0xD9, 0x48, 0x4C), ["orange"] = Color.FromRgb(0xE0, 0x7B, 0x2E),
-        ["yellow"] = Color.FromRgb(0xD6, 0xA9, 0x1C), ["green"] = Color.FromRgb(0x3C, 0xA5, 0x5C), ["teal"] = Color.FromRgb(0x23, 0x9C, 0x9C),
-        ["blue"] = Color.FromRgb(0x3D, 0x7B, 0xE0), ["purple"] = Color.FromRgb(0x8A, 0x5C, 0xD6), ["pink"] = Color.FromRgb(0xD6, 0x5C, 0xA4),
+        ["gray"] = Color.FromRgb(0x6B, 0x72, 0x80), ["red"] = Color.FromRgb(0xC6, 0x28, 0x28), ["orange"] = Color.FromRgb(0xC2, 0x54, 0x00),
+        ["yellow"] = Color.FromRgb(0x9A, 0x74, 0x00), ["green"] = Color.FromRgb(0x2E, 0x7D, 0x32), ["teal"] = Color.FromRgb(0x00, 0x79, 0x6B),
+        ["blue"] = Color.FromRgb(0x2F, 0x6F, 0xDE), ["purple"] = Color.FromRgb(0x7B, 0x3F, 0xC4), ["pink"] = Color.FromRgb(0xC2, 0x18, 0x5B),
     };
+
+    private static readonly Dictionary<string, Color> PaletteDark = new()
+    {
+        ["gray"] = Color.FromRgb(0xA0, 0xA7, 0xB3), ["red"] = Color.FromRgb(0xEF, 0x6B, 0x6B), ["orange"] = Color.FromRgb(0xF0, 0xA6, 0x40),
+        ["yellow"] = Color.FromRgb(0xE6, 0xC8, 0x4F), ["green"] = Color.FromRgb(0x6F, 0xCF, 0x74), ["teal"] = Color.FromRgb(0x4F, 0xC3, 0xB5),
+        ["blue"] = Color.FromRgb(0x6C, 0x9C, 0xF0), ["purple"] = Color.FromRgb(0xB2, 0x8C, 0xF0), ["pink"] = Color.FromRgb(0xF0, 0x6B, 0xA5),
+    };
+
+    private static bool Dark()
+    {
+        try { return Application.Current is not null && ThemeService.IsDark; }
+        catch (InvalidOperationException) { return false; } // no theme loaded (tests)
+        catch (ArgumentOutOfRangeException) { return false; }
+    }
 
     public static Brush BrushFor(string? color)
     {
-        var brush = new SolidColorBrush(color is not null && Palette.TryGetValue(color, out var c) ? c : Palette["gray"]);
+        var palette = Dark() ? PaletteDark : PaletteLight;
+        var brush = new SolidColorBrush(color is not null && palette.TryGetValue(color, out var c) ? c : palette["gray"]);
         brush.Freeze();
         return brush;
     }

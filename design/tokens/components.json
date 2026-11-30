@@ -1,0 +1,57 @@
+{
+  "$version": "1.0.0",
+  "button": {
+    "height": {
+      "md": "44px",
+      "lg": "48px"
+    },
+    "radius": "12px",
+    "padding-x": "20px",
+    "weight": 600,
+    "primary": {
+      "bg": "color.brand",
+      "fg": "color.on-brand",
+      "hover": "color.brand-hover"
+    },
+    "secondary": {
+      "bg": "color.surface",
+      "fg": "color.link",
+      "border": "color.border",
+      "hover": "color.hover"
+    }
+  },
+  "card": {
+    "bg": "color.surface",
+    "border": "color.border",
+    "radius": "16px",
+    "padding": "24px",
+    "gap": "24px",
+    "shadow": "shadow.card"
+  },
+  "header": {
+    "height": "64px",
+    "bg": "color.surface",
+    "border": "color.border",
+    "link": {
+      "size": "0.9375rem",
+      "weight": 500,
+      "lineHeight": "20px"
+    }
+  },
+  "icon": {
+    "sizes": [
+      "16px",
+      "20px",
+      "24px"
+    ],
+    "stroke": 1.75,
+    "set": "Lucide-style outline (alondra1-www build.py ICONS)"
+  },
+  "focus": {
+    "outline": "2px solid color.focus",
+    "offset": "2px"
+  },
+  "target": {
+    "min": "44px"
+  }
+}

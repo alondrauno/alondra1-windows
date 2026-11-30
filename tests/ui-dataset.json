@@ -1,0 +1,45 @@
+{
+  "$comment": "AL1-SPEC-0014 §9: the synthetic dataset every marketing capture uses (Web, Windows, Android; later Mac and iPhone). Fictional, no personal data. Dates are relative to the capture day (0 = today). Each app's capture tool creates exactly this data in a throwaway profile; keep them in step when this file changes and bump the version.",
+  "version": "1",
+  "locale": "en-US",
+  "myDay": [
+    {"title": "Buy groceries for the week", "list": "Weekly groceries", "due": 0},
+    {"title": "Read two chapters of my book"},
+    {"title": "Go for a 30-minute run", "done": true},
+    {"title": "Call Anna about Saturday", "important": true},
+    {"title": "Plan the weekend"}
+  ],
+  "lists": [
+    {"name": "Weekly groceries", "tasks": [
+      {"title": "Fresh vegetables", "done": true},
+      {"title": "Milk"},
+      {"title": "Coffee beans"},
+      {"title": "Bread"}
+    ]},
+    {"name": "Summer vacation", "tasks": [
+      {"title": "Book flights", "done": true},
+      {"title": "Reserve accommodation", "done": true},
+      {"title": "Check passports", "important": true, "due": 3},
+      {"title": "Make a packing list", "steps": ["Clothes", "Chargers", "Sunscreen"]},
+      {"title": "Plan airport transfer"}
+    ]},
+    {"name": "Exam preparation", "tasks": [
+      {"title": "Review lecture notes", "done": true},
+      {"title": "Read chapter 4"},
+      {"title": "Take a practice test", "due": 2},
+      {"title": "Make flashcards"}
+    ]},
+    {"name": "Household chores", "tasks": [
+      {"title": "Vacuum the living room"},
+      {"title": "Water the plants", "repeat": "weekly"},
+      {"title": "Take out the recycling"}
+    ]},
+    {"name": "Weekend party", "tasks": [
+      {"title": "Send invitations", "done": true},
+      {"title": "Order the cake"},
+      {"title": "Buy decorations"},
+      {"title": "Make a playlist"}
+    ]}
+  ],
+  "screens": {"My Day": "the My Day view", "Lists": "the Summer vacation list"}
+}

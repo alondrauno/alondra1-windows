@@ -87,8 +87,25 @@ Optional test settings (scale test, live mailboxes, fixture updates) are listed 
 
 | Workflow | When | What |
 | --- | --- | --- |
-| [`ci`](.github/workflows/ci.yml) | push to `main`, pull requests | Restore, build, and test on `windows-latest` (.NET 10); both builds published and checked for the other environment's endpoints; Markdown link check; gitleaks. |
+| [`ci`](.github/workflows/ci.yml) | push to `main`, pull requests | Restore, build, and test on `windows-latest` (.NET 10); UI quality gate (below); both builds published and checked for the other environment's endpoints; Markdown link check; gitleaks. |
 | [`release`](.github/workflows/release.yml) | push to `main`, tag `vX.Y.Z` | Every main push: the dev setup (Alondra1 Dev) as a workflow artifact. A tag: runs `ci`, checks the tag against `MyAppVersion`, builds the prod setup, then waits for approval in the `prod` environment; only then is it signed, verified and published with its SHA-256 checksum. |
+
+### UI quality gate
+
+Every UI change passes the same checks locally and in CI (AL1-SPEC-0014 §10; design system and policy in
+alondra1-strategy `design-system/` and `quality/`). `git config core.hooksPath .githooks` once makes commits and pushes
+require a passing report for exactly the staged tree; `python -I tools/quality_gate.py` writes it (`.ui-quality/`).
+
+- `python -I tools/design_lint.py`: every brush in `Themes/Light.xaml` and `Themes/Dark.xaml` is the pinned
+  design-system token (`design/`, mapped in `design/token-map.json`), no other color literals unless listed with a
+  reason, tag palette and contrast in both themes.
+- `python -I tools/ui_gate.py`: the app's own `--snapshot` of My Day, Planned, a list, a task with steps, Notes,
+  Calendar and Settings, in both themes at 1024×640 (100 %), 1366×768 (125 %) and 1920×1080 (150 %), with the shared
+  synthetic dataset (`tests/ui-dataset.json`, imported with `--import-todo`) and a fixed clock (`--clock=`). Each
+  snapshot's geometry report (`Shell/GeometryCheck`) and accessibility report (`Shell/AccessibilityCheck`: spoken
+  names, 24×24 targets, nothing cut at the side) must be clean; with `A1_VISUAL=1` (CI) the 100 % pictures are compared
+  with the reviewed baselines in `tests/ui-baselines/`. New baselines come from a `ci` run started with
+  `visual_candidates` and are committed only after a person has looked at every image.
 
 Repository settings: environment `prod` with required reviewers and the secrets `WINDOWS_SIGNING_PFX_BASE64`, `WINDOWS_SIGNING_PASSWORD`. All third-party actions are pinned to commit SHAs.
 

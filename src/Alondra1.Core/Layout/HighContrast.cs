@@ -31,6 +31,8 @@ public static class HighContrast
         ["AccentWarmBrush"] = ContrastRole.WindowText,
         ["BrandBrush"] = ContrastRole.Highlight,
         ["BrandDarkBrush"] = ContrastRole.Highlight,
+        ["PrimaryHoverRingBrush"] = ContrastRole.HighlightText,
+        ["DevBadgeBrush"] = ContrastRole.Highlight,
         ["OnBrandBrush"] = ContrastRole.HighlightText,
         ["BlueBrush"] = ContrastRole.HotTrack,
     };

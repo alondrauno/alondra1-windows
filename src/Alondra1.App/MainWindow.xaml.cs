@@ -377,7 +377,11 @@ public partial class MainWindow : Window
         }
             Trace("await Task.Delay(1500);");
         await Task.Delay(1500);
-        if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--detail", StringComparison.Ordinal)) is not null && _model.Todo.Items.FirstOrDefault() is { } first)
+        // --detail: the first task's details; --detail=<title>: the details of the task with that title.
+        if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--detail", StringComparison.Ordinal)) is { } detailArg
+            && (detailArg.StartsWith("--detail=", StringComparison.Ordinal)
+                ? _model.Todo.Items.FirstOrDefault(item => item.Title == detailArg["--detail=".Length..])
+                : _model.Todo.Items.FirstOrDefault()) is { } first)
         {
             _model.Todo.ShowDetail(first.Id);
             await Task.Delay(600);
@@ -421,6 +425,7 @@ public partial class MainWindow : Window
                 overlays.Add((noteSurface, notePicture));
             Trace("Shell.Snapshot.RenderElement((");
             Shell.Snapshot.RenderElement((FrameworkElement)Content, path, overlays);
+            File.WriteAllLines(path + ".a11y.txt", Shell.AccessibilityCheck.Run(this));
             // The search results are a popup (its own window): written next to the snapshot as <name>.search.png.
             if (SearchResultsPopup.IsOpen && SearchResultsPopup.Child is FrameworkElement results)
                 Shell.Snapshot.RenderElement(results, Path.ChangeExtension(path, ".search.png"));

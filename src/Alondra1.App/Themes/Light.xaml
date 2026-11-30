@@ -16,6 +16,8 @@
   <SolidColorBrush x:Key="BlueBrush" Color="#55569E"/>          <!-- accent text and selected icons: 5.4:1 on Selected -->
   <SolidColorBrush x:Key="BrandBrush" Color="#6C6DB0"/>         <!-- wing lavender-blue, deepened for white text (4.7:1) -->
   <SolidColorBrush x:Key="BrandDarkBrush" Color="#56579A"/>     <!-- primary button hover -->
+  <SolidColorBrush x:Key="PrimaryHoverRingBrush" Color="#56579A"/> <!-- the hover fill itself: no visible ring in light -->
+  <SolidColorBrush x:Key="DevBadgeBrush" Color="#C42B1C"/>     <!-- Dev badge: white text 5.0:1 in both themes -->
   <SolidColorBrush x:Key="OnBrandBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="AccentWarmBrush" Color="#F1C2AA"/>    <!-- peach breast, a little deeper so it reads on white -->
   <SolidColorBrush x:Key="DangerBrush" Color="#C42B1C"/>

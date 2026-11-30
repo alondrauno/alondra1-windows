@@ -1,0 +1,45 @@
+{
+  "$version": "1.0.0",
+  "space": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "24px",
+    "6": "32px",
+    "7": "48px",
+    "8": "64px",
+    "9": "96px"
+  },
+  "container": {
+    "max": "1200px",
+    "gutter": {
+      "desktop": "32px",
+      "tablet": "24px",
+      "mobile": "20px",
+      "small": "16px"
+    }
+  },
+  "section": {
+    "desktop": "88px",
+    "tablet": "72px",
+    "mobile": "48px"
+  },
+  "breakpoint": {
+    "sm": "560px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px"
+  },
+  "radius": {
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "pill": "999px"
+  },
+  "motion": {
+    "fast": "120ms",
+    "base": "180ms",
+    "reduced": "0ms (prefers-reduced-motion: reduce)"
+  }
+}

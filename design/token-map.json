@@ -1,0 +1,213 @@
+{
+  "$comment": "How the Windows app's brushes map to the pinned design system (design/tokens, AL1-SPEC-0014 §6). tools/design_lint.py checks Themes/Light.xaml and Themes/Dark.xaml against this file, refuses color literals elsewhere in src/Alondra1.App unless listed in sourceExceptions with a reason, and checks contrast in both themes. A string is the same token in both themes; {light, dark} picks per theme; 'name.light' takes one theme's value of a token; '@B3' adds an alpha byte (translucent surfaces); an {value, reason} object is an exception.",
+  "brushes": {
+    "ChromeBrush": "page",
+    "SurfaceBrush": "surface",
+    "PanelBrush": "surface",
+    "SubtleBrush": "surface-subtle",
+    "HeaderScrimBrush": "page@00",
+    "WorkspaceTabBrush": {
+      "light": "surface@B3",
+      "dark": "surface-subtle@B3"
+    },
+    "TextBrush": "text",
+    "MutedBrush": "text-muted",
+    "LineBrush": "border",
+    "HoverBrush": "hover",
+    "SelectedBrush": "selected",
+    "BlueBrush": "link",
+    "BrandBrush": "brand",
+    "OnBrandBrush": "on-brand",
+    "AccentWarmBrush": "warm",
+    "BrandDarkBrush": {
+      "light": "brand-hover",
+      "dark": "brand",
+      "$comment": "Primary hover fill; dark keeps the brand fill (white on dark brand-hover is 3.68:1) and shows PrimaryHoverRingBrush."
+    },
+    "PrimaryHoverRingBrush": {
+      "light": "brand-hover",
+      "dark": "link"
+    },
+    "DevBadgeBrush": {
+      "light": "danger.light",
+      "dark": "danger.light",
+      "$comment": "White text needs the light danger value in both themes (5.0:1)."
+    },
+    "DangerBrush": "danger",
+    "DangerSoftBrush": "danger-soft",
+    "StarBrush": "warning",
+    "SuccessBrush": "success"
+  },
+  "tags": {
+    "$comment": "Tag dots (Tags/TagUi.cs): the same per-theme palettes as the Web and Android apps (alondra1-web design/token-map.json), 3:1 on the surface. Candidate group 'tag' (owner approval pending).",
+    "light": {
+      "gray": "#6B7280",
+      "red": "#C62828",
+      "orange": "#C25400",
+      "yellow": "#9A7400",
+      "green": "#2E7D32",
+      "teal": "#00796B",
+      "blue": "#2F6FDE",
+      "purple": "#7B3FC4",
+      "pink": "#C2185B"
+    },
+    "dark": {
+      "gray": "#A0A7B3",
+      "red": "#EF6B6B",
+      "orange": "#F0A640",
+      "yellow": "#E6C84F",
+      "green": "#6FCF74",
+      "teal": "#4FC3B5",
+      "blue": "#6C9CF0",
+      "purple": "#B28CF0",
+      "pink": "#F06BA5"
+    }
+  },
+  "sourceExceptions": [
+    {
+      "file": "src/Alondra1.App/Tags/TagUi.cs",
+      "contains": "Color.FromRgb(0x",
+      "reason": "The tag palette above (checked against 'tags')."
+    },
+    {
+      "file": "src/Alondra1.App/Tasks/TodoItems.cs",
+      "contains": "(\"Blue\", \"#2F6FDE\")",
+      "reason": "List colors people choose (data stored with the list, shared with sync); candidate group 'list'."
+    },
+    {
+      "file": "src/Alondra1.App/Tasks/TodoItems.cs",
+      "contains": "(\"Red\", \"#D13438\")",
+      "reason": "List colors people choose, as above."
+    },
+    {
+      "file": "src/Alondra1.App/Tasks/TodoSamples.cs",
+      "contains": "AddListAsync(",
+      "reason": "Demo data: list colors from the list palette."
+    },
+    {
+      "file": "src/Alondra1.App/Notes/NotesSamples.cs",
+      "contains": "\"attrs\":{\"",
+      "reason": "Demo note content: colors written in the document by the person (rich text data)."
+    },
+    {
+      "file": "src/Alondra1.App/Tasks/TodoPrinter.cs",
+      "contains": "Brushes.",
+      "reason": "Printed paper: black text on white whatever the screen theme."
+    },
+    {
+      "file": "src/Alondra1.App/Shell/Snapshot.cs",
+      "contains": "Brushes.White",
+      "reason": "Fallback behind a dialog without a background, in snapshots only."
+    },
+    {
+      "file": "src/Alondra1.App/Controls/Alondra1Icon.cs",
+      "contains": "Brushes.Black",
+      "reason": "Dependency property default; every icon gets a theme brush."
+    },
+    {
+      "file": "src/Alondra1.App/MainWindow.xaml.cs",
+      "contains": ": \"#808080\";",
+      "reason": "Fallback if a theme brush is missing when the mail reader's plain-text colors are read from the theme."
+    },
+    {
+      "file": "src/Alondra1.App/ViewModels/MainViewModel.cs",
+      "contains": "new(\"transparent\", \"#2A2940\", \"#55569E\")",
+      "reason": "Initial plain-text colors (text.light, link.light) until the theme's are read."
+    },
+    {
+      "file": "src/Alondra1.App/Themes/Controls.xaml",
+      "contains": "x:Key=\"PopupShadow\"",
+      "reason": "Popup shadow color (no shadow token for WPF effects; shadow.raised is CSS)."
+    }
+  ],
+  "contrast": {
+    "text": [
+      [
+        "TextBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "TextBrush",
+        "ChromeBrush"
+      ],
+      [
+        "TextBrush",
+        "SubtleBrush"
+      ],
+      [
+        "TextBrush",
+        "SelectedBrush"
+      ],
+      [
+        "TextBrush",
+        "HoverBrush"
+      ],
+      [
+        "MutedBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "MutedBrush",
+        "ChromeBrush"
+      ],
+      [
+        "MutedBrush",
+        "SubtleBrush"
+      ],
+      [
+        "BlueBrush",
+        "SelectedBrush"
+      ],
+      [
+        "BlueBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "BlueBrush",
+        "ChromeBrush"
+      ],
+      [
+        "BlueBrush",
+        "HoverBrush"
+      ],
+      [
+        "OnBrandBrush",
+        "BrandBrush"
+      ],
+      [
+        "OnBrandBrush",
+        "BrandDarkBrush"
+      ],
+      [
+        "OnBrandBrush",
+        "DevBadgeBrush"
+      ],
+      [
+        "DangerBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "DangerBrush",
+        "DangerSoftBrush"
+      ],
+      [
+        "SuccessBrush",
+        "SurfaceBrush"
+      ]
+    ],
+    "nonText": [
+      [
+        "StarBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "BrandBrush",
+        "SurfaceBrush"
+      ],
+      [
+        "PrimaryHoverRingBrush",
+        "SurfaceBrush"
+      ]
+    ]
+  }
+}

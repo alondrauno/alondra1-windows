@@ -1,0 +1,253 @@
+{
+  "$version": "1.0.0",
+  "$comment": "Semantic colors. 'approved' values are canonical; 'candidate' values need owner approval before they are canonical (DESIGN-CHANGE-POLICY.md). Hex, sRGB.",
+  "color": {
+    "page": {
+      "light": "#F6F4FA",
+      "dark": "#16151F",
+      "use": "Page background (ChromeBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23); alondra1-www 8ac3c27 site/styles.css (2026-11-23), restored by owner decision D-015 (2026-11-29)",
+      "status": "approved"
+    },
+    "surface": {
+      "light": "#FFFFFF",
+      "dark": "#1E1D2A",
+      "use": "Cards, header, menus, inputs (SurfaceBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "surface-subtle": {
+      "light": "#FAF9FD",
+      "dark": "#252434",
+      "use": "Rows, fields, quiet panels (SubtleBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "hover": {
+      "light": "#F0EEF8",
+      "dark": "#2A293B",
+      "use": "Hover fill (HoverBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "selected": {
+      "light": "#E7E5F6",
+      "dark": "#302F54",
+      "use": "Selected fill, chips, notices (SelectedBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "text": {
+      "light": "#2A2940",
+      "dark": "#ECEBF5",
+      "use": "Body and headings (TextBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "text-muted": {
+      "light": "#5F5E7A",
+      "dark": "#A4A3BE",
+      "use": "Secondary text; 5.6:1 on page light, 6.9:1 on surface dark (MutedBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "border": {
+      "light": "#E2DFEE",
+      "dark": "#33324A",
+      "use": "Dividers and card borders (LineBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "link": {
+      "light": "#55569E",
+      "dark": "#BEBFF2",
+      "use": "Links, accent text, selected icons (BlueBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "brand": {
+      "light": "#6C6DB0",
+      "dark": "#6C6DB0",
+      "use": "Primary button fill, focus ring (BrandBrush); white text 4.7:1",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "brand-hover": {
+      "light": "#56579A",
+      "dark": "#7E7FC2",
+      "use": "Primary button hover (BrandDarkBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "on-brand": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "use": "Text on brand fills (OnBrandBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "focus": {
+      "light": "#6C6DB0",
+      "dark": "#BEBFF2",
+      "use": "Focus outline; dark uses the link color for 3:1 against every dark surface",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "warm": {
+      "light": "#F1C2AA",
+      "dark": "#F4CDB9",
+      "use": "Warm accent details only, never text (AccentWarmBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "success": {
+      "light": "#1E7B34",
+      "dark": "#7BD88F",
+      "use": "Done, available (SuccessBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "warning": {
+      "light": "#B26A00",
+      "dark": "#F2C14E",
+      "use": "Partial, important star (StarBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "danger": {
+      "light": "#C42B1C",
+      "dark": "#FF7A7A",
+      "use": "Errors, blocked (DangerBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    },
+    "danger-soft": {
+      "light": "#FDE7E9",
+      "dark": "#4A2427",
+      "use": "Error backgrounds (DangerSoftBrush)",
+      "source": "alondra1-windows src/Alondra1.App/Themes/{Light,Dark}.xaml @ 8ff052a (2026-11-23)",
+      "status": "approved"
+    }
+  },
+  "category": {
+    "$comment": "Use-case/template accents (alondra1-www since a357002, Landing V4). Light pairs are in use; dark pairs are candidates derived to keep 4.5:1 text on the fill.",
+    "mint": {
+      "light": {
+        "fill": "#DDF2E8",
+        "strong": "#2F6B52"
+      },
+      "dark": {
+        "fill": "#1F3A30",
+        "strong": "#8FD9B6"
+      },
+      "use": "Health, routines",
+      "source": "alondra1-www a357002 src/styles.css",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "sky": {
+      "light": {
+        "fill": "#DCEBFA",
+        "strong": "#2D5A86"
+      },
+      "dark": {
+        "fill": "#1E3247",
+        "strong": "#9CC6F0"
+      },
+      "use": "Travel, study",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "lavender": {
+      "light": {
+        "fill": "#E6E3F7",
+        "strong": "#4A4685"
+      },
+      "dark": {
+        "fill": "#2C2A4A",
+        "strong": "#C3BFF2"
+      },
+      "use": "Planning",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "butter": {
+      "light": {
+        "fill": "#FBF0CF",
+        "strong": "#6E5A12"
+      },
+      "dark": {
+        "fill": "#3A3318",
+        "strong": "#EBD27A"
+      },
+      "use": "Home",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "peach": {
+      "light": {
+        "fill": "#FCE4D9",
+        "strong": "#7A4A38"
+      },
+      "dark": {
+        "fill": "#3E2A23",
+        "strong": "#F4BFA8"
+      },
+      "use": "Food, shopping",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "rose": {
+      "light": {
+        "fill": "#F8DFE8",
+        "strong": "#7D3552"
+      },
+      "dark": {
+        "fill": "#3F2430",
+        "strong": "#F0A9C4"
+      },
+      "use": "Events",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    },
+    "lilac": {
+      "light": {
+        "fill": "#EEDFF5",
+        "strong": "#66407A"
+      },
+      "dark": {
+        "fill": "#36283F",
+        "strong": "#D7B4EA"
+      },
+      "use": "Personal",
+      "source": "alondra1-www a357002",
+      "status": "light approved-in-use; dark candidate"
+    }
+  },
+  "wallpaper": {
+    "mountains": {
+      "file": "mountains.jpg",
+      "sha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+      "light": "image as is",
+      "dark": "same image under the dark panel scrim (apps apply it)",
+      "source": "alondra1-windows src/Alondra1.App/Assets/Backgrounds/mountains.jpg @ 8ff052a; identical in alondra1-web src/assets/backgrounds and alondra1-android res/drawable-nodpi/bg_mountains.jpg",
+      "status": "approved"
+    }
+  },
+  "shadow": {
+    "card": {
+      "light": "0 1px 2px rgb(42 41 64 / 0.06)",
+      "dark": "none",
+      "use": "Cards at rest; borders carry the structure",
+      "status": "approved"
+    },
+    "raised": {
+      "light": "0 8px 24px rgb(42 41 64 / 0.10)",
+      "dark": "0 8px 24px rgb(0 0 0 / 0.45)",
+      "use": "Menus, popovers, the device frame",
+      "status": "approved"
+    }
+  },
+  "gradient": {
+    "$comment": "None. Decorative gradients are not part of the system (spec L15). Exceptions must be listed in DESIGN-CHANGE-POLICY.md."
+  }
+}

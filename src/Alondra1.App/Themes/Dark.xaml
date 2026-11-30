@@ -15,7 +15,9 @@
   <SolidColorBrush x:Key="SelectedBrush" Color="#302F54"/>
   <SolidColorBrush x:Key="BlueBrush" Color="#BEBFF2"/>          <!-- light wing lavender; 8.5:1 on Selected -->
   <SolidColorBrush x:Key="BrandBrush" Color="#6C6DB0"/>
-  <SolidColorBrush x:Key="BrandDarkBrush" Color="#7E7FC2"/>     <!-- hover for brand fills: lighter on dark -->
+  <SolidColorBrush x:Key="BrandDarkBrush" Color="#6C6DB0"/>     <!-- primary hover keeps the brand fill: white on #7E7FC2 is 3.68:1 -->
+  <SolidColorBrush x:Key="PrimaryHoverRingBrush" Color="#BEBFF2"/> <!-- ring that shows the hover instead (link color) -->
+  <SolidColorBrush x:Key="DevBadgeBrush" Color="#C42B1C"/>     <!-- Dev badge: white text 5.0:1 in both themes -->
   <SolidColorBrush x:Key="OnBrandBrush" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="AccentWarmBrush" Color="#F4CDB9"/>    <!-- peach breast -->
   <SolidColorBrush x:Key="DangerBrush" Color="#FF7A7A"/>

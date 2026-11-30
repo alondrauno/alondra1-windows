@@ -15,6 +15,12 @@ public sealed class SystemClock : IClock
     public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
 }
 
+/// <summary>A clock that stays at one moment: snapshots and the UI quality gate (--clock=, with --home or --demo only).</summary>
+public sealed class FixedClock(DateTimeOffset at) : IClock
+{
+    public DateTimeOffset UtcNow => at;
+}
+
 public interface ISecretStore
 {
     Task<SecretBundle> LoadAsync(string accountId, CancellationToken cancellationToken);

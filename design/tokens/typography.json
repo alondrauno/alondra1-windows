@@ -1,0 +1,28 @@
+{
+  "$version": "1.0.0",
+  "family": {
+    "sans": "\"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"SF Pro Text\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+    "source": "alondra1-www 8ac3c27 site/styles.css (2026-11-23), restored by owner decision D-016 (2026-11-29); Windows Controls.xaml uses Segoe UI",
+    "webfonts": "none (system fonts only; no network fonts)"
+  },
+  "weight": {
+    "regular": 400,
+    "medium": 500,
+    "semibold": 600,
+    "bold": 700
+  },
+  "size": {
+    "hero": "clamp(2.25rem, 4vw + 1rem, 3.5rem)",
+    "h2": "clamp(1.75rem, 1.8vw + 1rem, 2.5rem)",
+    "h3": "1.25rem",
+    "body": "1rem",
+    "lead": "1.125rem",
+    "caption": "0.875rem",
+    "small": "0.8125rem"
+  },
+  "lineHeight": {
+    "tight": 1.15,
+    "heading": 1.2,
+    "body": 1.6
+  }
+}

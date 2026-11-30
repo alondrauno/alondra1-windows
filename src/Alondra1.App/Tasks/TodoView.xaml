@@ -9,13 +9,16 @@
     <Style x:Key="RoundCheck" TargetType="Button">
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Width" Value="20"/>
-      <Setter Property="Height" Value="20"/>
+      <!-- A 24×24 target (WCAG 2.5.8) around the circle; Padding sets the circle (2 → 20 px). Where it is used, the
+           margins are smaller by the padding, so the circle stays where it was. -->
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="Padding" Value="2"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid Background="Transparent">
-              <Ellipse x:Name="Ring" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"/>
+              <Ellipse x:Name="Ring" Margin="{TemplateBinding Padding}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"/>
               <ui:Alondra1Icon Kind="Check" IconSize="13" x:Name="Mark" Foreground="{DynamicResource SurfaceBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -397,7 +400,7 @@
                           <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Rectangle Fill="{Binding ListAccent}" RadiusX="2" RadiusY="2" Margin="0,6"/>
-                        <Button Grid.Column="1" Style="{StaticResource RoundCheck}" Margin="8,0,10,0" VerticalAlignment="Center"
+                        <Button Grid.Column="1" Style="{StaticResource RoundCheck}" Margin="6,0,8,0" VerticalAlignment="Center"
                                       Tag="{Binding Completed}"
                                       Command="{Binding DataContext.ToggleCompleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                       AutomationProperties.Name="{Binding Title, StringFormat='Complete {0}'}" ToolTip="Complete (Ctrl+Enter)"/>
@@ -702,7 +705,7 @@
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Button Style="{StaticResource RoundCheck}" Tag="{Binding DetailCompleted}" Command="{Binding ToggleDetailCompleteCommand}"
-                              VerticalAlignment="Top" Margin="0,7,8,0" AutomationProperties.Name="Completed"/>
+                              VerticalAlignment="Top" Margin="-2,5,6,0" AutomationProperties.Name="Completed"/>
                 <TextBox x:Name="DetailTitleBox" Grid.Column="1" Text="{Binding DetailTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InlineEditor}" FontSize="16" FontWeight="SemiBold"
                          TextWrapping="Wrap" AutomationProperties.Name="Task title" TextChanged="DetailTitle_TextChanged" LostFocus="DetailTitle_LostFocus" KeyDown="DetailTitle_KeyDown"/>
                 <Button Grid.Column="2" Style="{StaticResource StarToggle}" Tag="{Binding DetailImportant}" Command="{Binding ToggleDetailImportantCommand}"
@@ -727,7 +730,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <Button Style="{StaticResource RoundCheck}" Width="16" Height="16" Margin="2,0,8,0" Tag="{Binding Completed}"
+                      <Button Style="{StaticResource RoundCheck}" Padding="4" Margin="-2,-4,4,-4" Tag="{Binding Completed}"
                                     Command="{Binding DataContext.ToggleStepCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding Title, StringFormat='Complete step {0}'}"/>
                       <TextBox Grid.Column="1" Text="{Binding Title, Mode=OneWay}" TextWrapping="Wrap" Tag="{Binding Id}"

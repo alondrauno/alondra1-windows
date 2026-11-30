@@ -1,0 +1,4 @@
+#!/bin/sh
+# UI quality gate (AL1-SPEC-0014 §10.1): a UI-affecting commit needs a passing report for exactly the staged tree.
+# Install once: git config core.hooksPath .githooks   (never bypass with --no-verify)
+exec python -I tools/quality_gate.py --check

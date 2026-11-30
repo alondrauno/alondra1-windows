@@ -46,7 +46,7 @@ public sealed class NoteItem(NoteSummary s, string? thumbnail, string tagText = 
 
     private static string Format(DateTimeOffset t)
     {
-        var today = DateTime.Today;
+        var today = App.Today;
         if (t.Date == today)
             return t.ToString("t", CultureInfo.CurrentCulture);
         if (t.Date > today.AddDays(-7))

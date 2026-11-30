@@ -29,3 +29,7 @@ coverage*.xml
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# UI quality gate report
+.ui-quality/
+__pycache__/

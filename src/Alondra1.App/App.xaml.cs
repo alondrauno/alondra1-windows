@@ -10,6 +10,12 @@ public partial class App : Application
     public static AppServices Services { get; private set; } = null!;
     public static string[] Arguments { get; private set; } = [];
 
+    /// <summary>The app's clock for to-do, notes, tags and the calendar: the system clock, or a fixed moment for snapshots.</summary>
+    public static Alondra1.Core.Ports.IClock Clock { get; private set; } = new Alondra1.Core.Ports.SystemClock();
+
+    /// <summary>Today in local time by <see cref="Clock"/>.</summary>
+    public static DateTime Today => Clock.UtcNow.ToLocalTime().Date;
+
     private async void OnStartup(object sender, StartupEventArgs e)
     {
         // Attachment search (Mail UI spec §8.3): this process only reads one PDF or Office file's text and exits. It
@@ -76,6 +82,10 @@ public partial class App : Application
         if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--theme=", StringComparison.Ordinal)) is { } theme
             && Enum.TryParse<ThemePreference>(theme["--theme=".Length..], ignoreCase: true, out var forced))
             Services.Config.Appearance.Theme = forced;
+        // --clock=<ISO 8601 moment>: a fixed clock, so dates in snapshots are the same on every run (UI quality gate).
+        if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--clock=", StringComparison.Ordinal)) is { } clock
+            && DateTimeOffset.TryParse(clock["--clock=".Length..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var moment))
+            Clock = new Alondra1.Core.Ports.FixedClock(moment);
         ThemeService.ForceHighContrast = demo && Arguments.Contains("--high-contrast");
         ThemeService.Apply(Services.Config.Appearance);
         ThemeService.Watch(() => Services.Config.Appearance);

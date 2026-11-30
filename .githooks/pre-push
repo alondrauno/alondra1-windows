@@ -1,0 +1,4 @@
+#!/bin/sh
+# UI quality gate (AL1-SPEC-0014 §10.1): each pushed commit that touches UI files needs a passing report for its tree.
+# CI checks the exact commit again and is authoritative.
+exec python -I tools/quality_gate.py --pre-push

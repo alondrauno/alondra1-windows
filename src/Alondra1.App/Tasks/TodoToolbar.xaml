@@ -60,7 +60,7 @@
         <ComboBox x:Name="TagFilterBox" ItemsSource="{Binding TagFilterOptions}" SelectedIndex="{Binding TagFilterIndex, Mode=OneWay}" MinWidth="110" MaxWidth="180" Margin="6,0,0,0"
                   SelectionChanged="TagFilterBox_SelectionChanged" AutomationProperties.Name="Filter by tag" ToolTip="Only tasks with this tag"/>
       </StackPanel>
-      <Button Style="{StaticResource ModeButton}" Margin="6,0,0,0" Tag="{Binding ImportantOnly}" Click="ImportantFilter_Click"
+      <Button Style="{StaticResource ModeButton}" MinHeight="{StaticResource ControlMd}" Margin="6,0,0,0" Tag="{Binding ImportantOnly}" Click="ImportantFilter_Click"
               AutomationProperties.Name="Only important tasks" ToolTip="Only important tasks">
         <StackPanel Orientation="Horizontal">
           <ui:Alondra1Icon Kind="PriorityFilled" IconSize="16" Foreground="{DynamicResource StarBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
