@@ -36,6 +36,9 @@ public sealed partial class CloudController : ObservableObject
     }
 
     public CloudAccount? Account => _services.CloudAccount;
+
+    /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
+    public void Track(Alondra1.Core.Telemetry.UsageEvent e) => _services.Track(e);
     public CloudSyncEngine? Engine => _services.CloudSync;
     public ICloudSyncStore? Store => _services.TaskStore;
     public bool Available => Engine is not null;

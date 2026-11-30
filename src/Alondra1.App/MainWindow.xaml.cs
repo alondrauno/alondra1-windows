@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         };
         model.ComposeRequested += ShowCompose;
         model.SettingsRequested += () => Dialogs.ShowSettings(this, model);
-        Loaded += async (_, _) => await model.Cloud.StartAsync();
+        Loaded += async (_, _) => { model.Track(Alondra1.Core.Telemetry.UsageEvent.Launched(first: false)); await model.Cloud.StartAsync(); };
         model.AccountRequested += account => Dialogs.ShowAccount(this, model, account);
         model.ConnectionChanged += UpdateStatusDot;
         model.Todo.SearchFocusRequested += FocusSearch;

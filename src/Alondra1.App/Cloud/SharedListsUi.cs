@@ -179,6 +179,7 @@ internal static class SharedListsUi
                     await Run(async () => made = await client.CreateAsync(name.Text, choice, CancellationToken.None));
                     if (made is not null)
                     {
+                        cloud.Track(Alondra1.Core.Telemetry.UsageEvent.SharedListCreated(SharedLists.Wire(choice)));
                         creating = false;
                         current = made;
                         await Reload();
@@ -207,6 +208,7 @@ internal static class SharedListsUi
                         await Run(async () => joined = await client.AcceptAsync(SharedListsClient.TokenFrom(joinCode.Text), CancellationToken.None));
                         if (joined is not null)
                         {
+                            cloud.Track(Alondra1.Core.Telemetry.UsageEvent.SharedListJoined);
                             joining = false;
                             preview = null;
                             joinCode.Text = "";

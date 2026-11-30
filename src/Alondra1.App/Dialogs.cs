@@ -246,6 +246,20 @@ public static class Dialogs
             })));
         }
 
+        // Optional usage statistics (analytics spec §6): the Web and Android choice and words; applied at once.
+        if (model.Usage is { } stats)
+        {
+            data.Children.Add(Subtitle("Usage statistics"));
+            var share = Check("Share usage statistics", stats.Enabled);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(share, "UsageStatistics");
+            share.Click += (_, _) => { stats.SetEnabled(share.IsChecked == true); share.IsChecked = stats.Enabled; };
+            data.Children.Add(share);
+            data.Children.Add(Note("Off unless you turn it on. Helps us see which features are used: counts of actions such as “task created” or "
+                + "“list shared”, the app version and that this is the Windows app, with a random number for this installation. Never the "
+                + "text of tasks, lists, notes or mail, search words, names or email addresses. Turning it off deletes what has not been sent and "
+                + "the random number. Everything works the same either way."));
+        }
+
         // About: version, environment, diagnostics without personal data, and feedback (Dev-only spec §1.1 item 8).
         var about = Page();
         about.Children.Add(Title("About"));

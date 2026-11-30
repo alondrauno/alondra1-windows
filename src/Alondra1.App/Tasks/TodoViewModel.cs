@@ -57,7 +57,7 @@ public sealed partial class TodoViewModel : ObservableObject
             engine.StatusChanged += s => { if (_detailId is not null && s.State is not Alondra1.Core.Cloud.SyncState.Syncing) RebuildDetail(); };
 
         QuickAddCommand = new AsyncRelayCommand(QuickAddAsync);
-        ToggleCompleteCommand = new AsyncRelayCommand<TaskItemVm>(async item => { if (item is not null) await Run(() => _board!.SetCompletedAsync([item.Id], !item.Completed), item.Completed ? "Task reopened" : "Task completed"); });
+        ToggleCompleteCommand = new AsyncRelayCommand<TaskItemVm>(async item => { if (item is not null) { _services.Track(item.Completed ? Alondra1.Core.Telemetry.UsageEvent.TaskReopened : Alondra1.Core.Telemetry.UsageEvent.TaskCompleted); await Run(() => _board!.SetCompletedAsync([item.Id], !item.Completed), item.Completed ? "Task reopened" : "Task completed"); } });
         ToggleImportantCommand = new AsyncRelayCommand<TaskItemVm>(async item => { if (item is not null) await Run(() => _board!.UpdateTaskAsync(item.Id, task => task.Important = !task.Important, "Change importance")); });
         UndoCommand = new AsyncRelayCommand(UndoAsync);
         ToggleStepCommand = new AsyncRelayCommand<SubtaskVm>(async step => { if (step is not null && _detailId is { } id) await Run(() => _board!.UpdateTaskAsync(id, task => SubtaskEdits.Toggle(task, step.Id, _board.Now), "Complete step")); });
@@ -71,7 +71,7 @@ public sealed partial class TodoViewModel : ObservableObject
         SetDueCommand = new AsyncRelayCommand<string>(SetDuePresetAsync);
         ToggleMyDayCommand = new AsyncRelayCommand(async () => { if (_detailId is { } id) await ToggleMyDayAsync([id]); });
         ToggleDetailImportantCommand = new AsyncRelayCommand(async () => { if (_detailId is { } id) await Run(() => _board!.UpdateTaskAsync(id, task => task.Important = !task.Important, "Change importance")); });
-        ToggleDetailCompleteCommand = new AsyncRelayCommand(async () => { if (_detailId is { } id && _board!.FindTask(id) is { } task) await Run(() => _board.SetCompletedAsync([id], !task.Completed), task.Completed ? "Task reopened" : "Task completed"); });
+        ToggleDetailCompleteCommand = new AsyncRelayCommand(async () => { if (_detailId is { } id && _board!.FindTask(id) is { } task) { _services.Track(task.Completed ? Alondra1.Core.Telemetry.UsageEvent.TaskReopened : Alondra1.Core.Telemetry.UsageEvent.TaskCompleted); await Run(() => _board.SetCompletedAsync([id], !task.Completed), task.Completed ? "Task reopened" : "Task completed"); } });
         CloseDetailCommand = new RelayCommand(() => { _prefs.DetailsOpen = false; SavePrefs(); RaiseDetail(); });
         CalendarPrevCommand = new RelayCommand(() => { _calendarAnchor = TaskCalendar.Shift(_calendarAnchor, _prefs.CalendarMode, -1); BuildCalendar(); });
         CalendarNextCommand = new RelayCommand(() => { _calendarAnchor = TaskCalendar.Shift(_calendarAnchor, _prefs.CalendarMode, 1); BuildCalendar(); });
@@ -1091,6 +1091,7 @@ public sealed partial class TodoViewModel : ObservableObject
                 if (parsed.DueTime is { } time && item.DueDate is { } due && due.ToDateTime(time) > _board.LocalNow)
                     item.Reminders.Add(new TaskReminder { At = due.ToDateTime(time) });
             }, atTop: CurrentSortMode == TaskSortMode.Manual);
+            _services.Track(Alondra1.Core.Telemetry.UsageEvent.TaskCreated(Alondra1.Core.Telemetry.UsageStatistics.ViewOf(smart?.ToString())));
             if (IsCalendarView)
                 ShowDetail(task.Id);
         }, parsed.HasSchedule ? "Added · " + Describe(parsed) : null);
@@ -1122,8 +1123,14 @@ public sealed partial class TodoViewModel : ObservableObject
     public IReadOnlyList<string> TargetIds(string? fallback = null) =>
         _selectedIds.Count > 0 ? _selectedIds : fallback is not null ? [fallback] : _detailId is not null ? [_detailId] : [];
 
-    public Task CompleteAsync(IReadOnlyList<string> ids, bool completed) =>
-        ids.Count == 0 ? Task.CompletedTask : Run(() => _board!.SetCompletedAsync(ids, completed), Plural(ids.Count, completed ? "completed" : "reopened"));
+    public Task CompleteAsync(IReadOnlyList<string> ids, bool completed)
+    {
+        if (ids.Count == 0)
+            return Task.CompletedTask;
+        foreach (var _ in ids)
+            _services.Track(completed ? Alondra1.Core.Telemetry.UsageEvent.TaskCompleted : Alondra1.Core.Telemetry.UsageEvent.TaskReopened);
+        return Run(() => _board!.SetCompletedAsync(ids, completed), Plural(ids.Count, completed ? "completed" : "reopened"));
+    }
 
     public Task ToggleCompleteAsync(IReadOnlyList<string> ids)
     {
@@ -1131,8 +1138,14 @@ public sealed partial class TodoViewModel : ObservableObject
         return CompleteAsync(ids, !allDone);
     }
 
-    public Task DeleteAsync(IReadOnlyList<string> ids) =>
-        ids.Count == 0 ? Task.CompletedTask : Run(() => _board!.DeleteTasksAsync(ids), Plural(ids.Count, "deleted"));
+    public Task DeleteAsync(IReadOnlyList<string> ids)
+    {
+        if (ids.Count == 0)
+            return Task.CompletedTask;
+        foreach (var _ in ids)
+            _services.Track(Alondra1.Core.Telemetry.UsageEvent.TaskDeleted);
+        return Run(() => _board!.DeleteTasksAsync(ids), Plural(ids.Count, "deleted"));
+    }
 
     public Task DuplicateAsync(IReadOnlyList<string> ids) =>
         ids.Count == 0 ? Task.CompletedTask : Run(() => _board!.DuplicateTasksAsync(ids), Plural(ids.Count, "duplicated"));
@@ -1236,8 +1249,13 @@ public sealed partial class TodoViewModel : ObservableObject
         Toast($"Plan saved · {n} {(n == 1 ? "task" : "tasks")}", canUndo: true);
     }
 
-    public Task<TaskList?> AddListAsync(string name, string? groupId) =>
-        RunWithResult(() => _board!.AddListAsync(name, groupId));
+    public async Task<TaskList?> AddListAsync(string name, string? groupId)
+    {
+        var list = await RunWithResult(() => _board!.AddListAsync(name, groupId));
+        if (list is not null)
+            _services.Track(Alondra1.Core.Telemetry.UsageEvent.ListCreated);
+        return list;
+    }
 
     public Task RenameListAsync(string id, string name) => Run(() => _board!.UpdateListAsync(id, list => list.Name = name, "Rename list"));
 

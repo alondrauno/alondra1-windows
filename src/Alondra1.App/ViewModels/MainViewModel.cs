@@ -18,6 +18,12 @@ namespace Alondra1.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly AppServices _services;
+
+    /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
+    public void Track(Alondra1.Core.Telemetry.UsageEvent e) => _services.Track(e);
+
+    /// <summary>Optional usage statistics (null in demo mode and without a cloud).</summary>
+    public Alondra1.Core.Telemetry.UsageStatistics? Usage => _services.Usage;
     private List<CalendarEntry> _events = [];
     private List<NoteEntry> _notes = [];
     private List<ContactEntry> _contacts = [];
@@ -2677,6 +2683,12 @@ public sealed class AppServices
     public Alondra1.Core.Rules.MailRuleService? Rules { get; init; }
     public string? TaskStoreError { get; init; }
 
+    /// <summary>Optional usage statistics (off unless turned on in Settings; null in demo mode and without a cloud).</summary>
+    public Alondra1.Core.Telemetry.UsageStatistics? Usage { get; init; }
+
+    /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
+    public void Track(Alondra1.Core.Telemetry.UsageEvent e) => Usage?.Track(e);
+
     /// <summary>Alondra1's data folder (%LOCALAPPDATA%\alondra1, or a temporary folder in demo mode).</summary>
     public string Home { get; init; } = "";
     public Stopwatch Launch { get; } = Stopwatch.StartNew();
@@ -2736,8 +2748,15 @@ public sealed class AppServices
         rules.BlocklistEnabled = !config.Reading.BlocklistOff;
         sync.Rules = rules;
         var (cloudApi, cloudAccount, cloudSync, discovery, endpoints) = CreateCloud(config, secrets, taskStore, board, notesBoard, noteAssets, taskFiles, root, tagBoard);
+        var usage = cloudAccount is not null && !config.DemoMode
+            ? new Alondra1.Core.Telemetry.UsageStatistics(new Alondra1.Core.Telemetry.FileUsageStatisticsStore(Path.Combine(root, "usage-statistics.json")),
+                new Alondra1.App.Cloud.CloudUsageTransport(cloudAccount), new Alondra1.Core.Ports.SystemClock(),
+                typeof(AppServices).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                    .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "dev")
+            : null;
         return new AppServices
         {
+            Usage = usage,
             Discovery = discovery,
             Endpoints = endpoints,
             CloudApi = cloudApi,

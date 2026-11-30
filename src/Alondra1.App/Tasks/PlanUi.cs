@@ -55,6 +55,22 @@ public static class PlanUi
         var window = Dialogs.Create("Plan for me", owner, 720, 760);
         var panel = Dialogs.Panel(window);
         var footer = Dialogs.Footer(window);
+        // The unlock banner with usage statistics on (analytics spec §8.2): shown once per window and gate, a choice,
+        // or closed without one.
+        string? shownGate = null;
+        var chose = false;
+        void GateShown(string gate)
+        {
+            if (shownGate == gate)
+                return;
+            if (shownGate is not null && !chose)
+                model.Track(Alondra1.Core.Telemetry.UsageEvent.GateDismissed(shownGate));
+            shownGate = gate;
+            chose = false;
+            model.Track(Alondra1.Core.Telemetry.UsageEvent.GateShown(gate));
+        }
+        Action PlansChosen(string gate) => () => { chose = true; model.Track(Alondra1.Core.Telemetry.UsageEvent.GateClicked(gate, "view_plans")); };
+        window.Closed += (_, _) => { if (shownGate is not null && !chose) model.Track(Alondra1.Core.Telemetry.UsageEvent.GateDismissed(shownGate)); };
 
         var topic = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 90, MaxLength = PlanningModel.MaxTopic + 1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         AutomationProperties.SetName(topic, "What do you want to plan?");
@@ -168,9 +184,15 @@ public static class PlanUi
             panel.Children.Add(options);
             panel.Children.Add(Text("AI-assisted suggestions. You're always in control. What you type here is sent to the Alondra1 planning service and its AI provider (Azure OpenAI) to make the plan; nothing else from your account is sent. Don't enter confidential information.", 12, muted: true));
             if (!signedIn)
-                panel.Children.Add(Gate(PlanningModel.GateAccountTitle, PlanningModel.GateAccountBody + " Sign in or create an account in Settings → Cloud."));
+            {
+                GateShown("account");
+                panel.Children.Add(Gate(PlanningModel.GateAccountTitle, PlanningModel.GateAccountBody + " Sign in or create an account in Settings → Cloud.", PlansChosen("account")));
+            }
             else if (planGate)
-                panel.Children.Add(Gate(PlanningModel.GatePlanTitle, PlanningModel.GatePlanBody));
+            {
+                GateShown("plan");
+                panel.Children.Add(Gate(PlanningModel.GatePlanTitle, PlanningModel.GatePlanBody, PlansChosen("plan")));
+            }
             if (Failure() is { } f)
                 panel.Children.Add(f);
 
@@ -331,6 +353,7 @@ public static class PlanUi
                 try
                 {
                     await todo.SavePlanAsync(d, destination == NewList ? d.Title : null, destination is NewList or MyDay ? null : destination, includeDates, myDay, tagId);
+                    model.Track(Alondra1.Core.Telemetry.UsageEvent.PlanResult("saved"));
                     edited = false;
                     window.Close();
                 }
@@ -371,6 +394,8 @@ public static class PlanUi
                     return;
                 if (draft is not null && mode != PlanMode.Create)
                     previous = draft;
+                if (draft is not null)
+                    model.Track(Alondra1.Core.Telemetry.UsageEvent.PlanResult("regenerated"));
                 draft = PlanningModel.DraftOf(plan);
                 edited = false;
             }
@@ -409,10 +434,14 @@ public static class PlanUi
 
         window.Closing += (_, e) =>
         {
-            if (draft is not null && edited && Dialogs.Alert(window, "Close without saving? Your edits to this plan are discarded.", "Plan for me", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+            if (draft is not null && edited)
             {
-                e.Cancel = true;
-                return;
+                if (Dialogs.Alert(window, "Close without saving? Your edits to this plan are discarded.", "Plan for me", MessageBoxButton.OKCancel) != MessageBoxResult.OK)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                model.Track(Alondra1.Core.Telemetry.UsageEvent.PlanResult("discarded"));
             }
             generation++;
             cts?.Cancel();
@@ -434,13 +463,14 @@ public static class PlanUi
     }
 
     /// <summary>The inline unlock banner in the feature surface (analytics spec §8.2), never a start-up pop-up.</summary>
-    private static Border Gate(string title, string body)
+    private static Border Gate(string title, string body, Action onPlans)
     {
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var plans = Dialogs.Button("View plans", () =>
         {
+            onPlans();
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PlanningModel.PlansUrl.ToString()) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { /* no browser */ }
         });
