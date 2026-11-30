@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json.Nodes;
 using Alondra1.Core.Cloud;
+using Alondra1.Core.Tasks;
 
 namespace Alondra1.Tests;
 
@@ -96,4 +97,64 @@ public class SharedListsTests
     [InlineData("a1l_abc", "a1l_abc")]
     [InlineData("  https://app.alondra1.dev/shared/join#a1l_abc  ", "a1l_abc")]
     public void TakesTheCodeFromALinkOrTheCode(string pasted, string token) => Assert.Equal(token, SharedListsClient.TokenFrom(pasted));
+
+    [Fact]
+    public async Task RepeatsAndCommentsFollowTheContract()
+    {
+        var (client, server) = Make();
+        server.Answer = (method, path) => (method, path) switch
+        {
+            ("GET", "/v1/shared-lists/l/tasks") => """{"tasks":[{"id":"run-20261207","version":1,"seq":5,"deleted":false,"series_id":"run","comment_count":2,"task":{"title":"Run","dueDate":"2026-12-07","recurrence":{"frequency":"Weekly","interval":1,"daysOfWeek":["Monday"]}},"state":"not_started"}],"seq":5,"has_more":false}""",
+            ("GET", _) => """{"comments":[{"id":"c1","task_id":"t","kind":"submission","body":"Done","author":"you","mine":true,"created_at":"2026-11-30T09:00:00Z"},{"id":"c2","task_id":"t","kind":"correction","body":"Add a conclusion","author":"coach@example.com","mine":false,"created_at":"2026-11-30T10:00:00Z"}]}""",
+            ("POST", _) when path.EndsWith("/comments", StringComparison.Ordinal) => """{"id":"c3","task_id":"t","kind":"comment","body":"Hi","author":"you","mine":true,"created_at":"2026-11-30T11:00:00Z"}""",
+            _ => """{"id":"x","version":1,"seq":1,"deleted":false,"task":{"title":"Run"},"state":"not_started"}""",
+        };
+        var list = new SharedList("l", "Training", SharedMode.Individual, SharedRole.Owner, 3, 1);
+
+        // A task with a due date may repeat; without one, the repeat is not sent (the server would refuse it).
+        await client.AddTaskAsync(list, "Run", null, CancellationToken.None, new DateOnly(2026, 12, 7), RecurrenceFrequency.Weekly);
+        await client.AddTaskAsync(list, "Read", null, CancellationToken.None, null, RecurrenceFrequency.Weekly);
+        var sent = server.Requests[0].Body!["task"]!.AsObject();
+        Assert.Equal("2026-12-07", sent["dueDate"]!.GetValue<string>());
+        Assert.Equal("Weekly", sent["recurrence"]!["frequency"]!.GetValue<string>());
+        Assert.Null(server.Requests[1].Body!["task"]!["recurrence"]);
+
+        var task = Assert.Single(await client.TasksAsync("l", CancellationToken.None));
+        Assert.Equal((new DateOnly(2026, 12, 7), "run", 2), (task.DueDate!.Value, task.SeriesId!, task.CommentCount));
+        Assert.Equal("Weekly on Mon", Recurrence.Describe(task.Recurrence));
+
+        // Stop repeating sends the same instructions without the rule, against the current version.
+        await client.StopRepeatingAsync("l", task, CancellationToken.None);
+        var patch = server.Requests[^1];
+        Assert.Equal(("PATCH", "/v1/shared-lists/l/tasks/run-20261207"), (patch.Method, patch.Path));
+        Assert.Equal(1, patch.Body!["base_version"]!.GetValue<int>());
+        Assert.Equal("2026-12-07", patch.Body!["task"]!["dueDate"]!.GetValue<string>());
+        Assert.Null(patch.Body!["task"]!["recurrence"]);
+        Assert.NotNull(task.Content!["recurrence"]); // the task itself is unchanged
+
+        // Comments: the owner names the participant's thread; kinds and authors are parsed.
+        var thread = await client.CommentsAsync("l", "t", "u-ana", CancellationToken.None);
+        Assert.Equal("/v1/shared-lists/l/tasks/t/comments?user_id=u-ana", server.Requests[^1].Path);
+        Assert.Equal([SharedCommentKind.Submission, SharedCommentKind.Correction], thread.Select(c => c.Kind));
+        Assert.True(thread[0].Mine);
+
+        await client.AddCommentAsync("l", "t", " Hi ", submission: false, forUser: "u-ana", CancellationToken.None);
+        await client.AddCommentAsync("l", "t", "Done", submission: true, forUser: null, CancellationToken.None);
+        var first = server.Requests[^2].Body!;
+        var second = server.Requests[^1].Body!;
+        Assert.Equal(("Hi", "u-ana"), (first["body"]!.GetValue<string>(), first["user_id"]!.GetValue<string>()));
+        Assert.Null(first["kind"]);
+        Assert.Equal("submission", second["kind"]!.GetValue<string>());
+        Assert.Null(second["user_id"]);
+        Assert.NotEqual(first["id"]!.GetValue<string>(), second["id"]!.GetValue<string>());
+
+        await client.AskForCorrectionsAsync("l", "t", "u-ana", new string('x', 600), CancellationToken.None);
+        var ask = server.Requests[^1];
+        Assert.Equal(("PUT", "/v1/shared-lists/l/tasks/t/state"), (ask.Method, ask.Path));
+        Assert.Equal(("in_progress", "u-ana", 500), (ask.Body!["state"]!.GetValue<string>(), ask.Body!["user_id"]!.GetValue<string>(), ask.Body!["reason"]!.GetValue<string>().Length));
+
+        await client.DeleteCommentAsync("l", "t", "c1", CancellationToken.None);
+        Assert.Equal(("DELETE", "/v1/shared-lists/l/tasks/t/comments/c1"), (server.Requests[^1].Method, server.Requests[^1].Path));
+        Assert.All(server.Requests, r => Assert.False(r.Tenant));
+    }
 }

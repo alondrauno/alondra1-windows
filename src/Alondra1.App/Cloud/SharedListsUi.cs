@@ -5,6 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Alondra1.Core.Cloud;
+using Alondra1.Core.Tasks;
 
 namespace Alondra1.App.Cloud;
 
@@ -61,6 +62,9 @@ internal static class SharedListsUi
         var creating = false;
         var joining = false;
         SharedInvitePreview? preview = null;
+        string? openTask = null; // the task whose details and comments are shown
+        string? thread = null; // "each on their own": the participant whose thread the owner reads
+        IReadOnlyList<SharedComment> comments = [];
         var joinCode = new TextBox();
         AutomationProperties.SetName(joinCode, "Invitation code or link");
 
@@ -93,6 +97,11 @@ internal static class SharedListsUi
                     tasks = await client.TasksAsync(current.Id, CancellationToken.None);
                     progress = await client.ProgressAsync(current.Id, CancellationToken.None);
                     invites = current.Role == SharedRole.Owner ? await client.InvitesAsync(current.Id, CancellationToken.None) : [];
+                    if (openTask is not null && tasks.All(t => t.Id != openTask))
+                        openTask = null;
+                    comments = openTask is not null && HasThread(current, tasks.First(t => t.Id == openTask))
+                        ? await client.CommentsAsync(current.Id, openTask, ThreadUser(current), CancellationToken.None)
+                        : [];
                 }
             }
             catch (Exception ex) when (ex is CloudApiException or HttpRequestException)
@@ -102,6 +111,15 @@ internal static class SharedListsUi
 
             Render();
         }
+
+        // Who reads every participant's thread: the owner, and editors the server shows other people's progress to.
+        bool SeesAll(SharedList list) => list.Role == SharedRole.Owner ||
+            (list.Role == SharedRole.Editor && progress is { } p && p.People.Any(x => x.Label != "you"));
+
+        string? ThreadUser(SharedList list) => list.Mode == SharedMode.Individual && SeesAll(list) ? thread : null;
+
+        bool HasThread(SharedList list, SharedTask t) => list.Mode != SharedMode.Individual
+            || (list.Role == SharedRole.Participant && t.MyState is not null) || (SeesAll(list) && thread is not null);
 
         void Render()
         {
@@ -275,15 +293,34 @@ internal static class SharedListsUi
                 foreach (var m in people)
                     assign.Items.Add(m.Label);
                 assign.SelectedIndex = 0;
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 6) };
+                var due = new DatePicker { Width = 140, Margin = new Thickness(0, 0, 8, 0) };
+                AutomationProperties.SetName(due, "Due date");
+                var repeat = new ComboBox { MinWidth = 130, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+                AutomationProperties.SetName(repeat, "Repeat");
+                repeat.Items.Add("Doesn't repeat");
+                foreach (var f in Enum.GetValues<RecurrenceFrequency>())
+                    repeat.Items.Add(f.ToString());
+                repeat.SelectedIndex = 0;
+                repeat.ToolTip = "Pick a due date to repeat";
+                due.SelectedDateChanged += (_, _) =>
+                {
+                    repeat.IsEnabled = due.SelectedDate is not null;
+                    if (due.SelectedDate is null)
+                        repeat.SelectedIndex = 0;
+                };
+                var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 6) };
                 row.Children.Add(title);
                 row.Children.Add(assign);
+                row.Children.Add(due);
+                row.Children.Add(repeat);
                 row.Children.Add(Dialogs.Primary("Add", async () =>
                 {
                     if (string.IsNullOrWhiteSpace(title.Text))
                         return;
                     var assignee = assign.SelectedIndex > 0 ? people[assign.SelectedIndex - 1].UserId : null;
-                    await Run(() => client.AddTaskAsync(list, title.Text, assignee, CancellationToken.None));
+                    DateOnly? dueDate = due.SelectedDate is { } d ? DateOnly.FromDateTime(d) : null;
+                    RecurrenceFrequency? every = dueDate is not null && repeat.SelectedIndex > 0 ? (RecurrenceFrequency)(repeat.SelectedIndex - 1) : null;
+                    await Run(() => client.AddTaskAsync(list, title.Text, assignee, CancellationToken.None, dueDate, every));
                 }));
                 panel.Children.Add(row);
             }
@@ -294,6 +331,12 @@ internal static class SharedListsUi
             {
                 var done = SharedLists.StateFor(list.Mode, t) == SharedState.Completed;
                 var extra = list.Mode == SharedMode.Assigned && t.AssigneeUserId is { } a ? $"  ·  {d.Members.FirstOrDefault(m => m.UserId == a)?.Label ?? "a member"}" : "";
+                if (t.DueDate is { } dueOn)
+                    extra += $"  ·  Due {dueOn.ToString("d", CultureInfo.CurrentCulture)}";
+                if (t.Recurrence is { } rule)
+                    extra += $"  ·  {Recurrence.Describe(rule)}";
+                if (t.CommentCount > 0)
+                    extra += $"  ·  {t.CommentCount} {(t.CommentCount == 1 ? "comment" : "comments")}";
                 if (t.ReopenReason is { } reason)
                     extra += $"  ·  Reopened: {reason}";
                 var check = new CheckBox
@@ -318,14 +361,26 @@ internal static class SharedListsUi
                     line.Children.Add(delete);
                 }
 
+                var details = new Button { Content = openTask == t.Id ? "Hide details" : "Details", Style = (Style)Application.Current.FindResource("QuietButton") };
+                AutomationProperties.SetName(details, (openTask == t.Id ? "Hide details of " : "Details and comments of ") + t.Title);
+                details.Click += async (_, _) =>
+                {
+                    openTask = openTask == task.Id ? null : task.Id;
+                    thread ??= progress?.People.FirstOrDefault(x => x.Label != "you").UserId is { Length: > 0 } first ? first : null;
+                    await Reload();
+                };
+                DockPanel.SetDock(details, Dock.Right);
+                line.Children.Add(details);
                 line.Children.Add(check);
                 panel.Children.Add(line);
+                if (openTask == t.Id)
+                    panel.Children.Add(RenderDetail(list, t));
             }
 
             if (progress is { People.Count: > 1 } byPerson)
             {
                 panel.Children.Add(Dialogs.Subtitle("Progress by person"));
-                foreach (var (label, completed, total) in byPerson.People)
+                foreach (var (_, label, completed, total) in byPerson.People)
                     panel.Children.Add(Text($"{label}: {completed} of {total}"));
             }
 
@@ -414,6 +469,115 @@ internal static class SharedListsUi
             }
 
             panel.Children.Add(end);
+        }
+
+        // A task opened in its list: instructions, the repeat rule and its comments (§3.4). In "each on their own" lists each
+        // participant talks with the owner in their own thread; the owner picks whose and can ask for corrections.
+        UIElement RenderDetail(SharedList list, SharedTask t)
+        {
+            var box = new StackPanel { Margin = new Thickness(28, 0, 0, 10) };
+            var border = new Border { Child = box, BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(10, 4, 0, 4), Margin = new Thickness(8, 0, 0, 6) };
+            border.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+            AutomationProperties.SetName(border, "Details: " + t.Title);
+            if (t.Notes.Length > 0)
+                box.Children.Add(Text(t.Notes));
+            if (t.Recurrence is { } rule)
+            {
+                box.Children.Add(Text($"{Recurrence.Describe(rule)}. When this one is done or its date has passed, the next one appears as a separate task; this one keeps its history.", muted: true));
+                if (SharedLists.CanEdit(list.Role))
+                    box.Children.Add(Dialogs.Button("Stop repeating", async () => await Run(() => client.StopRepeatingAsync(list.Id, t, CancellationToken.None))));
+            }
+            else if (t.SeriesId is not null)
+            {
+                box.Children.Add(Text("An earlier instance of a repeating task.", muted: true));
+            }
+
+            box.Children.Add(Dialogs.Subtitle("Comments"));
+            var individual = list.Mode == SharedMode.Individual;
+            if (individual && SeesAll(list))
+            {
+                var others = progress?.People.Where(x => x.Label != "you").ToList() ?? [];
+                if (others.Count == 0)
+                {
+                    box.Children.Add(Text("Nobody has this task yet.", muted: true));
+                }
+                else
+                {
+                    var who = new ComboBox { MinWidth = 240, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6) };
+                    foreach (var x in others)
+                        who.Items.Add(x.Label);
+                    who.SelectedIndex = Math.Max(0, others.FindIndex(x => x.UserId == thread));
+                    who.SelectionChanged += async (_, _) =>
+                    {
+                        thread = others[Math.Max(0, who.SelectedIndex)].UserId;
+                        await Reload();
+                    };
+                    box.Children.Add(Dialogs.Labeled("Thread with", who));
+                }
+            }
+
+            if (!HasThread(list, t))
+            {
+                box.Children.Add(Text("In this list, comments are between each participant and the owner.", muted: true));
+                return border;
+            }
+
+            if (individual)
+                box.Children.Add(Text($"Only {(SeesAll(list) ? "this participant" : "you")}, the owner and editors allowed to see progress can read this thread.", muted: true));
+            if (comments.Count == 0)
+                box.Children.Add(Text("No comments yet.", muted: true));
+            foreach (var c in comments)
+            {
+                var kind = c.Kind switch { SharedCommentKind.Submission => "  ·  Submission", SharedCommentKind.Correction => "  ·  Corrections requested", _ => "" };
+                var line = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+                if (c.Mine || list.Role == SharedRole.Owner)
+                {
+                    var comment = c;
+                    var delete = new Button { Content = "Delete", Style = (Style)Application.Current.FindResource("QuietButton") };
+                    AutomationProperties.SetName(delete, "Delete comment");
+                    delete.Click += async (_, _) => await Run(() => client.DeleteCommentAsync(list.Id, t.Id, comment.Id, CancellationToken.None));
+                    DockPanel.SetDock(delete, Dock.Right);
+                    line.Children.Add(delete);
+                }
+
+                line.Children.Add(new StackPanel
+                {
+                    Children =
+                    {
+                        Text($"{(c.Mine ? "You" : c.Author)}  ·  {c.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}{kind}", muted: true, size: 12),
+                        Text(c.Body),
+                    },
+                });
+                box.Children.Add(line);
+            }
+
+            var canWrite = individual ? list.Role == SharedRole.Participant || SharedLists.CanEdit(list.Role) : list.Role != SharedRole.Viewer;
+            if (!canWrite)
+                return border;
+            var text = new TextBox { MaxLength = 2000, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 48 };
+            box.Children.Add(Dialogs.Labeled("Write a comment", text));
+            var submission = new CheckBox { Content = "This is my submission note", Margin = new Thickness(0, 4, 8, 4) };
+            var buttons = new WrapPanel();
+            if (individual && list.Role == SharedRole.Participant)
+                buttons.Children.Add(submission);
+            buttons.Children.Add(Dialogs.Primary("Send", async () =>
+            {
+                if (string.IsNullOrWhiteSpace(text.Text))
+                    return;
+                await Run(() => client.AddCommentAsync(list.Id, t.Id, text.Text, submission.IsChecked == true, ThreadUser(list), CancellationToken.None));
+            }));
+            if (individual && SeesAll(list) && SharedLists.CanEdit(list.Role) && thread is { } participant)
+            {
+                buttons.Children.Add(Dialogs.Button("Ask for corrections", async () =>
+                {
+                    if (string.IsNullOrWhiteSpace(text.Text))
+                        return;
+                    await Run(() => client.AskForCorrectionsAsync(list.Id, t.Id, participant, text.Text, CancellationToken.None), "Their task is open again, with your reason in the thread.");
+                }));
+            }
+
+            box.Children.Add(buttons);
+            return border;
         }
 
         window.Loaded += async (_, _) =>

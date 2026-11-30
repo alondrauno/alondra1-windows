@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Alondra1.Core.Tasks;
 
 namespace Alondra1.Core.Cloud;
 
@@ -19,11 +20,31 @@ public sealed record SharedMember(string UserId, string Label, string? Email, Sh
 public sealed record SharedListDetail(SharedList List, IReadOnlyList<SharedMember> Members);
 
 public sealed record SharedTask(string Id, int Version, bool Deleted, string Title, string Notes, SharedState? State, string? AssigneeUserId,
-    SharedState? MyState, string? ReopenReason);
+    SharedState? MyState, string? ReopenReason)
+{
+    public DateOnly? DueDate { get; init; }
+
+    /// <summary>The repeat rule: the server makes each next instance as a separate task (§3.1); only the newest carries it.</summary>
+    public RecurrenceRule? Recurrence { get; init; }
+
+    /// <summary>Set on later instances of a repeating task: the series' first task.</summary>
+    public string? SeriesId { get; init; }
+
+    /// <summary>The comments this member can read (their own thread in "each on their own" lists).</summary>
+    public int CommentCount { get; init; }
+
+    /// <summary>The instructions as the server sent them, so an edit keeps every field.</summary>
+    public JsonObject? Content { get; init; }
+}
+
+public enum SharedCommentKind { Comment, Submission, Correction }
+
+/// <summary>A comment on a shared task: text only (§3.4, §3.9). Author is "you", an email, a redacted email or "former member".</summary>
+public sealed record SharedComment(string Id, SharedCommentKind Kind, string Body, string Author, bool Mine, DateTimeOffset CreatedAt);
 
 public sealed record SharedInvite(string Id, string Email, SharedRole Role, DateTimeOffset ExpiresAt);
 
-public sealed record SharedProgress(int Completed, int Total, IReadOnlyList<(string Label, int Completed, int Total)> People);
+public sealed record SharedProgress(int Completed, int Total, IReadOnlyList<(string UserId, string Label, int Completed, int Total)> People);
 
 public sealed record SharedInvitePreview(string ListName, SharedMode Mode, SharedRole Role, string InvitedBy);
 
@@ -82,8 +103,39 @@ public sealed class SharedListsClient(CloudApi api)
         var mine = o["mine"] as JsonObject;
         return new SharedTask(Str(o["id"]) ?? "", Int(o["version"]), o["deleted"] is JsonValue d && d.TryGetValue<bool>(out var del) && del,
             Str(task?["title"]) ?? "", Str(task?["notes"]) ?? "", SharedLists.State(Str(o["state"])), Str(o["assignee_user_id"]),
-            mine is null ? null : SharedLists.State(Str(mine["state"])) ?? SharedState.NotStarted, Str(mine?["reason"]) is { Length: > 0 } r ? r : null);
+            mine is null ? null : SharedLists.State(Str(mine["state"])) ?? SharedState.NotStarted, Str(mine?["reason"]) is { Length: > 0 } r ? r : null)
+        {
+            DueDate = Date(Str(task?["dueDate"])),
+            Recurrence = ParseRule(task?["recurrence"] as JsonObject),
+            SeriesId = Str(o["series_id"]) is { Length: > 0 } series ? series : null,
+            CommentCount = Int(o["comment_count"]),
+            Content = task?.DeepClone() as JsonObject,
+        };
     }
+
+    private static DateOnly? Date(string? s) =>
+        DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    /// <summary>The To-do recurrence rule as the contract writes it (todo-v1 RecurrenceRule).</summary>
+    public static RecurrenceRule? ParseRule(JsonObject? r)
+    {
+        if (r is null || !Enum.TryParse<RecurrenceFrequency>(Str(r["frequency"]), out var frequency))
+            return null;
+        return new RecurrenceRule
+        {
+            Frequency = frequency,
+            Interval = Math.Max(1, Int(r["interval"])),
+            DaysOfWeek = (r["daysOfWeek"] as JsonArray ?? []).Select(x => Enum.TryParse<DayOfWeek>(Str(x), out var day) ? day : (DayOfWeek?)null)
+                .OfType<DayOfWeek>().ToList(),
+            Until = Date(Str(r["until"])),
+            Anchor = Date(Str(r["anchor"])),
+        };
+    }
+
+    public static SharedComment ParseComment(JsonObject o) => new(Str(o["id"]) ?? "",
+        Str(o["kind"]) switch { "submission" => SharedCommentKind.Submission, "correction" => SharedCommentKind.Correction, _ => SharedCommentKind.Comment },
+        Str(o["body"]) ?? "", Str(o["author"]) ?? "", o["mine"] is JsonValue m && m.TryGetValue<bool>(out var mine) && mine,
+        DateTimeOffset.TryParse(Str(o["created_at"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : DateTimeOffset.MinValue);
 
     public async Task<IReadOnlyList<SharedList>> ListsAsync(CancellationToken ct) =>
         ((await api.CallAsync(HttpMethod.Get, "/v1/shared-lists", cancellationToken: ct).ConfigureAwait(false))["lists"] as JsonArray ?? [])
@@ -106,9 +158,19 @@ public sealed class SharedListsClient(CloudApi api)
         ((await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/tasks", cancellationToken: ct).ConfigureAwait(false))["tasks"] as JsonArray ?? [])
         .OfType<JsonObject>().Select(ParseTask).Where(t => !t.Deleted).ToList();
 
-    public async Task<SharedTask> AddTaskAsync(SharedList list, string title, string? assigneeUserId, CancellationToken ct)
+    /// <summary>Adds a task; with a due date it may repeat (the server makes each next instance, §3.1).</summary>
+    public async Task<SharedTask> AddTaskAsync(SharedList list, string title, string? assigneeUserId, CancellationToken ct,
+        DateOnly? dueDate = null, RecurrenceFrequency? repeat = null)
     {
-        var body = new JsonObject { ["id"] = Guid.NewGuid().ToString("N"), ["task"] = new JsonObject { ["title"] = title.Trim() } };
+        var content = new JsonObject { ["title"] = title.Trim() };
+        if (dueDate is { } due)
+        {
+            content["dueDate"] = due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (repeat is { } frequency)
+                content["recurrence"] = new JsonObject { ["frequency"] = frequency.ToString(), ["interval"] = 1 };
+        }
+
+        var body = new JsonObject { ["id"] = Guid.NewGuid().ToString("N"), ["task"] = content };
         if (list.Mode == SharedMode.Assigned && !string.IsNullOrEmpty(assigneeUserId))
             body["assignee_user_id"] = assigneeUserId;
         if (list.Mode == SharedMode.Individual)
@@ -120,6 +182,41 @@ public sealed class SharedListsClient(CloudApi api)
         api.CallAsync(HttpMethod.Put, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId) + "/state",
             new JsonObject { ["state"] = SharedLists.Wire(state) }, cancellationToken: ct);
 
+    /// <summary>Removes the repeat rule from the newest instance (owners and editors); earlier instances keep their history.</summary>
+    public Task StopRepeatingAsync(string listId, SharedTask task, CancellationToken ct)
+    {
+        var content = task.Content?.DeepClone() as JsonObject ?? new JsonObject { ["title"] = task.Title };
+        content.Remove("recurrence");
+        return api.CallAsync(HttpMethod.Patch, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(task.Id),
+            new JsonObject { ["base_version"] = task.Version, ["task"] = content }, cancellationToken: ct);
+    }
+
+    private static string CommentsPath(string listId, string taskId) => "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId) + "/comments";
+
+    /// <summary>One comment thread of a task. In "each on their own" lists the owner names the participant (forUser).</summary>
+    public async Task<IReadOnlyList<SharedComment>> CommentsAsync(string listId, string taskId, string? forUser, CancellationToken ct) =>
+        ((await api.CallAsync(HttpMethod.Get, CommentsPath(listId, taskId) + (forUser is null ? "" : "?user_id=" + Id(forUser)), cancellationToken: ct)
+            .ConfigureAwait(false))["comments"] as JsonArray ?? []).OfType<JsonObject>().Select(ParseComment).ToList();
+
+    /// <summary>Writes a comment (or the participant's submission note). The id is made here, so a retry cannot post it twice.</summary>
+    public async Task<SharedComment> AddCommentAsync(string listId, string taskId, string text, bool submission, string? forUser, CancellationToken ct)
+    {
+        var body = new JsonObject { ["id"] = Guid.NewGuid().ToString(), ["body"] = text.Trim() };
+        if (submission)
+            body["kind"] = "submission";
+        if (forUser is not null)
+            body["user_id"] = forUser;
+        return ParseComment(await api.CallAsync(HttpMethod.Post, CommentsPath(listId, taskId), body, cancellationToken: ct).ConfigureAwait(false));
+    }
+
+    public Task DeleteCommentAsync(string listId, string taskId, string commentId, CancellationToken ct) =>
+        api.CallAsync(HttpMethod.Delete, CommentsPath(listId, taskId) + "/" + Id(commentId), cancellationToken: ct);
+
+    /// <summary>Reopens a participant's task with the reason; the server adds it to their thread as a correction request.</summary>
+    public Task AskForCorrectionsAsync(string listId, string taskId, string userId, string reason, CancellationToken ct) =>
+        api.CallAsync(HttpMethod.Put, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId) + "/state",
+            new JsonObject { ["state"] = "in_progress", ["user_id"] = userId, ["reason"] = reason.Trim() is var r && r.Length > 500 ? r[..500] : r }, cancellationToken: ct);
+
     public Task DeleteTaskAsync(string listId, string taskId, CancellationToken ct) =>
         api.CallAsync(HttpMethod.Delete, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId), cancellationToken: ct);
 
@@ -127,7 +224,7 @@ public sealed class SharedListsClient(CloudApi api)
     {
         var o = await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/progress", cancellationToken: ct).ConfigureAwait(false);
         return new SharedProgress(Int(o["completed"]), Int(o["total"]),
-            (o["participants"] as JsonArray ?? []).OfType<JsonObject>().Select(p => (Str(p["label"]) ?? "", Int(p["completed"]), Int(p["total"]))).ToList());
+            (o["participants"] as JsonArray ?? []).OfType<JsonObject>().Select(p => (Str(p["user_id"]) ?? "", Str(p["label"]) ?? "", Int(p["completed"]), Int(p["total"]))).ToList());
     }
 
     public async Task<IReadOnlyList<SharedInvite>> InvitesAsync(string listId, CancellationToken ct) =>
