@@ -27,6 +27,14 @@ public partial class App : Application
         }
 
         Arguments = e.Args;
+        // An invitation link (Web join page → Open in the Windows app): a running app takes it, so data is never opened twice.
+        var invite = e.Args.FirstOrDefault(argument => Alondra1.Core.Cloud.SharedInviteLink.TokenFrom(argument) is not null);
+        if (invite is not null && Alondra1.Core.LinkForwarding.TryHandOver(invite))
+        {
+            Shutdown();
+            return;
+        }
+
         Alondra1.Mail.MimeHeaders.EnsureCharsets();
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         DispatcherUnhandledException += (_, args) =>
@@ -106,5 +114,28 @@ public partial class App : Application
         var window = new MainWindow(new MainViewModel(Services));
         MainWindow = window;
         window.Show();
+        if (!forceable)
+            Alondra1.Core.LinkForwarding.Listen(link => Dispatcher.InvokeAsync(() => OpenInviteAsync(link)), _stopLinks.Token);
+        if (invite is not null)
+            _ = Dispatcher.InvokeAsync(() => OpenInviteAsync(invite), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    private readonly CancellationTokenSource _stopLinks = new();
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _stopLinks.Cancel();
+        base.OnExit(e);
+    }
+
+    /// <summary>Shows a shared-list invitation from a link: the app comes forward and Shared lists opens on it (§3.3).</summary>
+    private async Task OpenInviteAsync(string link)
+    {
+        if (Alondra1.Core.Cloud.SharedInviteLink.TokenFrom(link) is not { } token || MainWindow is not { DataContext: MainViewModel model } window)
+            return;
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Activate();
+        await Alondra1.App.Cloud.SharedListsUi.ShowAsync(window, model.Cloud, token);
     }
 }

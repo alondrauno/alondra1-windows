@@ -37,11 +37,15 @@ internal static class SharedListsUi
         _ => "Something went wrong. Try again.",
     };
 
-    public static async Task ShowAsync(Window owner, CloudController cloud)
+    /// <param name="inviteToken">From an invitation link: the window opens on that invitation (shown, never joined by itself).</param>
+    public static async Task ShowAsync(Window owner, CloudController cloud, string? inviteToken = null)
     {
         if (cloud.Account is not { } account || !await account.IsSignedInAsync(CancellationToken.None))
         {
-            Dialogs.Alert(owner, "Shared lists need an Alondra1 account. Sign in or create one in Settings → Cloud. Joining and sharing are free.", "Shared lists");
+            Dialogs.Alert(owner, inviteToken is null
+                ? "Shared lists need an Alondra1 account. Sign in or create one in Settings → Cloud. Joining and sharing are free."
+                : "To join this shared list, sign in with the email address the invitation was sent to (Settings → Cloud), then open the link again. Joining is free.",
+                "Shared lists");
             return;
         }
 
@@ -75,6 +79,11 @@ internal static class SharedListsUi
         IReadOnlyList<SharedComment> comments = [];
         var joinCode = new TextBox();
         AutomationProperties.SetName(joinCode, "Invitation code or link");
+        if (inviteToken is not null)
+        {
+            joining = true;
+            joinCode.Text = inviteToken;
+        }
 
         async Task Run(Func<Task> action, string? done = null)
         {
@@ -634,6 +643,19 @@ internal static class SharedListsUi
 
         window.Loaded += async (_, _) =>
         {
+            if (inviteToken is not null)
+            {
+                // Opened from an invitation link: show what the invitation is for at once.
+                try
+                {
+                    preview = await client.PreviewAsync(inviteToken, CancellationToken.None);
+                }
+                catch (Exception ex) when (ex is CloudApiException or HttpRequestException)
+                {
+                    error = Message(ex);
+                }
+            }
+
             // This device's copy at once (also offline), then the server's.
             lists = await sync.ListsAsync(CancellationToken.None);
             if (lists.Count > 0)

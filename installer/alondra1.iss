@@ -8,12 +8,14 @@
   #define MyAppName "Alondra1 Dev"
   #define MyAppId "{{3C7D9B52-0E61-4A1F-B8C4-6D2E9F1A7B30}"
   #define MyOutput "Alondra1-dev-setup"
+  #define MyLinkScheme "alondra1-dev"
   #define MySource "..\artifacts\win-x64-dev"
 #else
   #define MyAppName "Alondra1"
   ; Keep this id: it is what lets a newer setup upgrade an existing Alondra1 installation in place.
   #define MyAppId "{{8F4C2A91-6B1E-4D77-9C3A-1E5B7A0D4F22}"
   #define MyOutput "Alondra1-setup"
+  #define MyLinkScheme "alondra1"
   #define MySource "..\artifacts\win-x64"
 #endif
 
@@ -65,6 +67,14 @@ Source: "{#MySource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment: "{#MyAppName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+; The app's own link scheme for the current user (shared-list invitations: the Web join page's "Open in the Windows
+; app" button). Dev and production use different schemes, so each opens only its own app. Removed on uninstall.
+Root: HKCU; Subkey: "Software\Classes\{#MyLinkScheme}"; ValueType: string; ValueName: ""; ValueData: "URL:{#MyAppName} link"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\{#MyLinkScheme}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\{#MyLinkScheme}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"",0"
+Root: HKCU; Subkey: "Software\Classes\{#MyLinkScheme}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch Alondra1"; Flags: nowait postinstall skipifsilent
