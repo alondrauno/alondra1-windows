@@ -40,7 +40,11 @@ public sealed record SharedTask(string Id, int Version, bool Deleted, string Tit
 public enum SharedCommentKind { Comment, Submission, Correction }
 
 /// <summary>A comment on a shared task: text only (§3.4, §3.9). Author is "you", an email, a redacted email or "former member".</summary>
-public sealed record SharedComment(string Id, SharedCommentKind Kind, string Body, string Author, bool Mine, DateTimeOffset CreatedAt);
+public sealed record SharedComment(string Id, SharedCommentKind Kind, string Body, string Author, bool Mine, DateTimeOffset CreatedAt)
+{
+    /// <summary>Written on this device and not yet sent (offline).</summary>
+    public bool Pending { get; init; }
+}
 
 public sealed record SharedInvite(string Id, string Email, SharedRole Role, DateTimeOffset ExpiresAt);
 
@@ -145,22 +149,21 @@ public sealed class SharedListsClient(CloudApi api)
         ParseList(await api.CallAsync(HttpMethod.Post, "/v1/shared-lists",
             new JsonObject { ["id"] = Guid.NewGuid().ToString(), ["name"] = name.Trim(), ["mode"] = SharedLists.Wire(mode) }, cancellationToken: ct).ConfigureAwait(false));
 
-    public async Task<SharedListDetail> GetAsync(string listId, CancellationToken ct)
-    {
-        var o = await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId), cancellationToken: ct).ConfigureAwait(false);
-        var members = (o["members"] as JsonArray ?? []).OfType<JsonObject>().Select(m =>
-            new SharedMember(Str(m["user_id"]) ?? "", Str(m["label"]) ?? "", Str(m["email"]), SharedLists.Role(Str(m["role"])), Str(m["label"]) == "you")).ToList();
-        return new SharedListDetail(ParseList(o), members);
-    }
+    public async Task<SharedListDetail> GetAsync(string listId, CancellationToken ct) =>
+        ParseDetail(await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId), cancellationToken: ct).ConfigureAwait(false));
 
-    /// <summary>Live tasks of the list (deleted ones are left out).</summary>
-    public async Task<IReadOnlyList<SharedTask>> TasksAsync(string listId, CancellationToken ct) =>
-        ((await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/tasks", cancellationToken: ct).ConfigureAwait(false))["tasks"] as JsonArray ?? [])
-        .OfType<JsonObject>().Select(ParseTask).Where(t => !t.Deleted).ToList();
+    public static SharedListDetail ParseDetail(JsonObject o) => new(ParseList(o), (o["members"] as JsonArray ?? []).OfType<JsonObject>().Select(m =>
+        new SharedMember(Str(m["user_id"]) ?? "", Str(m["label"]) ?? "", Str(m["email"]), SharedLists.Role(Str(m["role"])), Str(m["label"]) == "you")).ToList());
 
-    /// <summary>Adds a task; with a due date it may repeat (the server makes each next instance, §3.1).</summary>
-    public async Task<SharedTask> AddTaskAsync(SharedList list, string title, string? assigneeUserId, CancellationToken ct,
-        DateOnly? dueDate = null, RecurrenceFrequency? repeat = null)
+    public static SharedProgress ParseProgress(JsonObject o) => new(Int(o["completed"]), Int(o["total"]),
+        (o["participants"] as JsonArray ?? []).OfType<JsonObject>().Select(p => (Str(p["user_id"]) ?? "", Str(p["label"]) ?? "", Int(p["completed"]), Int(p["total"]))).ToList());
+
+    public static IReadOnlyList<SharedInvite> ParseInvites(JsonObject o) => (o["invites"] as JsonArray ?? []).OfType<JsonObject>().Select(i =>
+        new SharedInvite(Str(i["id"]) ?? "", Str(i["email"]) ?? "", SharedLists.Role(Str(i["role"])),
+            DateTimeOffset.TryParse(Str(i["expires_at"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var e) ? e : DateTimeOffset.MinValue)).ToList();
+
+    /// <summary>The body that adds a task: with a due date it may repeat (the server makes each next instance, §3.1).</summary>
+    public static JsonObject TaskBody(SharedList list, string title, string? assigneeUserId, DateOnly? dueDate = null, RecurrenceFrequency? repeat = null)
     {
         var content = new JsonObject { ["title"] = title.Trim() };
         if (dueDate is { } due)
@@ -175,8 +178,18 @@ public sealed class SharedListsClient(CloudApi api)
             body["assignee_user_id"] = assigneeUserId;
         if (list.Mode == SharedMode.Individual)
             body["publish_to"] = new JsonArray("all");
-        return ParseTask(await api.CallAsync(HttpMethod.Post, "/v1/shared-lists/" + Id(list.Id) + "/tasks", body, cancellationToken: ct).ConfigureAwait(false));
+        return body;
     }
+
+    /// <summary>Live tasks of the list (deleted ones are left out).</summary>
+    public async Task<IReadOnlyList<SharedTask>> TasksAsync(string listId, CancellationToken ct) =>
+        ((await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/tasks", cancellationToken: ct).ConfigureAwait(false))["tasks"] as JsonArray ?? [])
+        .OfType<JsonObject>().Select(ParseTask).Where(t => !t.Deleted).ToList();
+
+    /// <summary>Adds a task; with a due date it may repeat (the server makes each next instance, §3.1).</summary>
+    public async Task<SharedTask> AddTaskAsync(SharedList list, string title, string? assigneeUserId, CancellationToken ct,
+        DateOnly? dueDate = null, RecurrenceFrequency? repeat = null) =>
+        ParseTask(await api.CallAsync(HttpMethod.Post, "/v1/shared-lists/" + Id(list.Id) + "/tasks", TaskBody(list, title, assigneeUserId, dueDate, repeat), cancellationToken: ct).ConfigureAwait(false));
 
     public Task SetStateAsync(string listId, string taskId, SharedState state, CancellationToken ct) =>
         api.CallAsync(HttpMethod.Put, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId) + "/state",
@@ -220,17 +233,11 @@ public sealed class SharedListsClient(CloudApi api)
     public Task DeleteTaskAsync(string listId, string taskId, CancellationToken ct) =>
         api.CallAsync(HttpMethod.Delete, "/v1/shared-lists/" + Id(listId) + "/tasks/" + Id(taskId), cancellationToken: ct);
 
-    public async Task<SharedProgress> ProgressAsync(string listId, CancellationToken ct)
-    {
-        var o = await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/progress", cancellationToken: ct).ConfigureAwait(false);
-        return new SharedProgress(Int(o["completed"]), Int(o["total"]),
-            (o["participants"] as JsonArray ?? []).OfType<JsonObject>().Select(p => (Str(p["user_id"]) ?? "", Str(p["label"]) ?? "", Int(p["completed"]), Int(p["total"]))).ToList());
-    }
+    public async Task<SharedProgress> ProgressAsync(string listId, CancellationToken ct) =>
+        ParseProgress(await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/progress", cancellationToken: ct).ConfigureAwait(false));
 
     public async Task<IReadOnlyList<SharedInvite>> InvitesAsync(string listId, CancellationToken ct) =>
-        ((await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/invites", cancellationToken: ct).ConfigureAwait(false))["invites"] as JsonArray ?? [])
-        .OfType<JsonObject>().Select(i => new SharedInvite(Str(i["id"]) ?? "", Str(i["email"]) ?? "", SharedLists.Role(Str(i["role"])),
-            DateTimeOffset.TryParse(Str(i["expires_at"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out var e) ? e : DateTimeOffset.MinValue)).ToList();
+        ParseInvites(await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/" + Id(listId) + "/invites", cancellationToken: ct).ConfigureAwait(false));
 
     public Task InviteAsync(string listId, string email, SharedRole role, CancellationToken ct) =>
         api.CallAsync(HttpMethod.Post, "/v1/shared-lists/" + Id(listId) + "/invites",

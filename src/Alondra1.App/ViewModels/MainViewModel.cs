@@ -2679,6 +2679,9 @@ public sealed class AppServices
     public Alondra1.Core.Cloud.CloudApi? CloudApi { get; init; }
     public Alondra1.Core.Cloud.CloudAccount? CloudAccount { get; init; }
     public Alondra1.Core.Cloud.CloudSyncEngine? CloudSync { get; init; }
+
+    /// <summary>This device's copies of shared lists, per account (DPAPI; deleted on signing out).</summary>
+    public Alondra1.Core.Cloud.ISharedListsCacheStore? SharedListsCache { get; init; }
     /// <summary>Cloud discovery (null when the user set a fixed server address); refreshed by the cloud controller.</summary>
     public Alondra1.Core.Cloud.Discovery.DiscoveryClient? Discovery { get; init; }
     public Alondra1.Core.Cloud.Discovery.EndpointSelector? Endpoints { get; init; }
@@ -2775,6 +2778,7 @@ public sealed class AppServices
             CloudApi = cloudApi,
             CloudAccount = cloudAccount,
             CloudSync = cloudSync,
+            SharedListsCache = new DpapiSharedListsCache(Path.Combine(root, "shared-lists")),
             NotesBoard = notesBoard,
             NoteAssets = noteAssets,
             Tags = tagBoard,

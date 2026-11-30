@@ -31,9 +31,9 @@ internal static class SharedListsUi
 
     private static string Message(Exception e) => e switch
     {
-        CloudApiException { Code: "NETWORK" } => "Shared lists need a connection. Try again when you're online.",
+        CloudApiException { Code: "NETWORK" } => "This needs a connection. Try again when you're online.",
         CloudApiException c => c.Message,
-        HttpRequestException => "Shared lists need a connection. Try again when you're online.",
+        HttpRequestException => "This needs a connection. Try again when you're online.",
         _ => "Something went wrong. Try again.",
     };
 
@@ -46,6 +46,14 @@ internal static class SharedListsUi
         }
 
         var client = new SharedListsClient(account.Api);
+        // This device's copy (§3.5): read first, refreshed when the server can be reached; ticks, new tasks and comments
+        // made offline wait in its queue. Keyed by the account, so another account never sees it.
+        var user = await account.UserIdAsync(CancellationToken.None) ?? await account.EmailAsync(CancellationToken.None) ?? "account";
+        var sync = new SharedListsSync(account.Api, cloud.SharedListsCache ?? new MemorySharedListsCacheStore(), user);
+        var pendingIds = (IReadOnlySet<string>)new HashSet<string>();
+        var syncedAt = DateTimeOffset.MinValue;
+        var waiting = 0;
+        IReadOnlyList<string> notices = [];
         var window = Dialogs.Create("Shared lists", owner, 820, 680);
         var panel = Dialogs.Panel(window);
         var footer = Dialogs.Footer(window);
@@ -89,20 +97,28 @@ internal static class SharedListsUi
         {
             try
             {
-                lists = await client.ListsAsync(CancellationToken.None);
+                lists = await sync.RefreshListsAsync(CancellationToken.None);
+                var wanted = current;
                 current = current is null ? null : lists.FirstOrDefault(l => l.Id == current.Id);
-                if (current is not null)
+                if (wanted is not null && current is null)
+                    notice = $"“{wanted.Name}” is no longer available to you; it was removed from this device.";
+                if (current is not null && await sync.RefreshListAsync(current.Id, CancellationToken.None) is { } copy)
                 {
-                    detail = await client.GetAsync(current.Id, CancellationToken.None);
-                    tasks = await client.TasksAsync(current.Id, CancellationToken.None);
-                    progress = await client.ProgressAsync(current.Id, CancellationToken.None);
-                    invites = current.Role == SharedRole.Owner ? await client.InvitesAsync(current.Id, CancellationToken.None) : [];
+                    Show(copy);
                     if (openTask is not null && tasks.All(t => t.Id != openTask))
                         openTask = null;
                     comments = openTask is not null && HasThread(current, tasks.First(t => t.Id == openTask))
-                        ? await client.CommentsAsync(current.Id, openTask, ThreadUser(current), CancellationToken.None)
+                        ? await sync.RefreshThreadAsync(current.Id, openTask, ThreadUser(current) ?? "", CancellationToken.None)
                         : [];
                 }
+                else if (current is not null)
+                {
+                    notice = $"“{current.Name}” is no longer available to you; it was removed from this device.";
+                    current = null;
+                }
+
+                waiting = await sync.PendingAsync(CancellationToken.None);
+                notices = await sync.NoticesAsync(CancellationToken.None);
             }
             catch (Exception ex) when (ex is CloudApiException or HttpRequestException)
             {
@@ -110,6 +126,16 @@ internal static class SharedListsUi
             }
 
             Render();
+        }
+
+        void Show(SharedListCopy copy)
+        {
+            detail = copy.Detail;
+            tasks = copy.Tasks;
+            progress = copy.Progress;
+            invites = copy.Invites;
+            pendingIds = copy.PendingTaskIds;
+            syncedAt = copy.SyncedAt;
         }
 
         // Who reads every participant's thread: the owner, and editors the server shows other people's progress to.
@@ -282,6 +308,28 @@ internal static class SharedListsUi
                 panel.Children.Add(Text($"{pr.Completed} of {pr.Total} done", muted: true));
             }
 
+            if (sync.Offline || waiting > 0)
+            {
+                var when = syncedAt > DateTimeOffset.MinValue ? $" from {syncedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}" : "";
+                var line = (sync.Offline ? $"Offline. Showing this device's copy{when}. " : "") +
+                    (waiting > 0 ? $"{waiting} {(waiting == 1 ? "change waits" : "changes wait")} to be sent" + (sync.Offline ? "; they are sent when you're back online." : ".") : "");
+                var status = Text(line);
+                AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+                panel.Children.Add(status);
+            }
+
+            if (notices.Count > 0)
+            {
+                foreach (var n in notices)
+                {
+                    var refusedChange = Text(n);
+                    refusedChange.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+                    panel.Children.Add(refusedChange);
+                }
+
+                panel.Children.Add(Dialogs.Button("Dismiss", async () => { await sync.DismissNoticesAsync(CancellationToken.None); notices = []; Render(); }));
+            }
+
             if (SharedLists.CanEdit(list.Role))
             {
                 var title = new TextBox { MaxLength = 500, MinWidth = 360, Margin = new Thickness(0, 0, 8, 0) };
@@ -320,7 +368,8 @@ internal static class SharedListsUi
                     var assignee = assign.SelectedIndex > 0 ? people[assign.SelectedIndex - 1].UserId : null;
                     DateOnly? dueDate = due.SelectedDate is { } d ? DateOnly.FromDateTime(d) : null;
                     RecurrenceFrequency? every = dueDate is not null && repeat.SelectedIndex > 0 ? (RecurrenceFrequency)(repeat.SelectedIndex - 1) : null;
-                    await Run(() => client.AddTaskAsync(list, title.Text, assignee, CancellationToken.None, dueDate, every));
+                    var body = SharedListsClient.TaskBody(list, title.Text, assignee, dueDate, every);
+                    await Run(() => sync.AddTaskAsync(list.Id, body, CancellationToken.None)); // queued: sent now, or when back online
                 }));
                 panel.Children.Add(row);
             }
@@ -339,6 +388,8 @@ internal static class SharedListsUi
                     extra += $"  ·  {t.CommentCount} {(t.CommentCount == 1 ? "comment" : "comments")}";
                 if (t.ReopenReason is { } reason)
                     extra += $"  ·  Reopened: {reason}";
+                if (pendingIds.Contains(t.Id))
+                    extra += "  ·  Waiting to sync";
                 var check = new CheckBox
                 {
                     IsChecked = done, IsEnabled = SharedLists.CanTick(list, me?.UserId, t), Margin = new Thickness(0, 2, 8, 2),
@@ -346,7 +397,7 @@ internal static class SharedListsUi
                 };
                 AutomationProperties.SetName(check, t.Title);
                 var task = t;
-                check.Click += async (_, _) => await Run(() => client.SetStateAsync(list.Id, task.Id, done ? SharedState.NotStarted : SharedState.Completed, CancellationToken.None));
+                check.Click += async (_, _) => await Run(() => sync.SetStateAsync(list.Id, task.Id, done ? SharedState.NotStarted : SharedState.Completed, CancellationToken.None));
                 var line = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
                 if (SharedLists.CanEdit(list.Role))
                 {
@@ -444,6 +495,7 @@ internal static class SharedListsUi
                 }
             }
 
+            panel.Children.Add(Text("This list is kept on this device, so you can read it and tick tasks offline. If you lose access, the copy is removed the next time this device is online; a device that stays offline keeps its copy until then. Signing out removes it.", muted: true));
             var end = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             if (list.Role == SharedRole.Owner)
             {
@@ -530,7 +582,7 @@ internal static class SharedListsUi
             {
                 var kind = c.Kind switch { SharedCommentKind.Submission => "  ·  Submission", SharedCommentKind.Correction => "  ·  Corrections requested", _ => "" };
                 var line = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-                if (c.Mine || list.Role == SharedRole.Owner)
+                if (!c.Pending && (c.Mine || list.Role == SharedRole.Owner))
                 {
                     var comment = c;
                     var delete = new Button { Content = "Delete", Style = (Style)Application.Current.FindResource("QuietButton") };
@@ -544,7 +596,7 @@ internal static class SharedListsUi
                 {
                     Children =
                     {
-                        Text($"{(c.Mine ? "You" : c.Author)}  ·  {c.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}{kind}", muted: true, size: 12),
+                        Text($"{(c.Mine ? "You" : c.Author)}  ·  {(c.Pending ? "Waiting to send" : c.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))}{kind}", muted: true, size: 12),
                         Text(c.Body),
                     },
                 });
@@ -564,7 +616,7 @@ internal static class SharedListsUi
             {
                 if (string.IsNullOrWhiteSpace(text.Text))
                     return;
-                await Run(() => client.AddCommentAsync(list.Id, t.Id, text.Text, submission.IsChecked == true, ThreadUser(list), CancellationToken.None));
+                await Run(() => sync.AddCommentAsync(list.Id, t.Id, ThreadUser(list) ?? "", text.Text, submission.IsChecked == true, CancellationToken.None));
             }));
             if (individual && SeesAll(list) && SharedLists.CanEdit(list.Role) && thread is { } participant)
             {
@@ -582,6 +634,17 @@ internal static class SharedListsUi
 
         window.Loaded += async (_, _) =>
         {
+            // This device's copy at once (also offline), then the server's.
+            lists = await sync.ListsAsync(CancellationToken.None);
+            if (lists.Count > 0)
+            {
+                current = lists[0];
+                if (await sync.ListAsync(current.Id, CancellationToken.None) is { } cached)
+                    Show(cached);
+                waiting = await sync.PendingAsync(CancellationToken.None);
+                Render();
+            }
+
             await Reload();
             if (current is null && lists.Count > 0)
             {

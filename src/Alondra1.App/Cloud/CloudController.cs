@@ -37,6 +37,9 @@ public sealed partial class CloudController : ObservableObject
 
     public CloudAccount? Account => _services.CloudAccount;
 
+    /// <summary>This device's copies of shared lists (null without a cloud).</summary>
+    public ISharedListsCacheStore? SharedListsCache => _services.SharedListsCache;
+
     /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
     public void Track(Alondra1.Core.Telemetry.UsageEvent e) => _services.Track(e);
 
@@ -283,6 +286,10 @@ public sealed partial class CloudController : ObservableObject
 
     public async Task LogoutAsync()
     {
+        // Shared lists belong to other people too: this device's copy goes on signing out (queued changes are sent
+        // first when possible; shared lists spec V2.1 §3.5).
+        if (_services.SharedListsCache is { } shared && await Account!.UserIdAsync(CancellationToken.None) is { Length: > 0 } user)
+            await new Alondra1.Core.Cloud.SharedListsSync(Account.Api, shared, user).DestroyAsync(CancellationToken.None);
         await Account!.LogoutAsync(CancellationToken.None);
         _services.SignIn.SignedIn = false;
         _enabled = false;

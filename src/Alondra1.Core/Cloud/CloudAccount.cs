@@ -45,6 +45,9 @@ public sealed class CloudAccount(CloudApi api, ICloudSyncStore store)
 
     public Task<string?> EmailAsync(CancellationToken cancellationToken) => store.GetMetaAsync("email", cancellationToken);
 
+    /// <summary>The signed-in account's id (kept from the last sign-in, so it is known offline too).</summary>
+    public Task<string?> UserIdAsync(CancellationToken cancellationToken) => store.GetMetaAsync("user_id", cancellationToken);
+
     /// <summary>Returns the challenge id. The answer is the same whether or not the address has an account.</summary>
     public async Task<string> StartAsync(string email, CancellationToken cancellationToken) =>
         (await api.AnonymousAsync(HttpMethod.Post, "/v1/auth/email/start", new JsonObject { ["email"] = email.Trim() }, cancellationToken).ConfigureAwait(false))
