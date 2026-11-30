@@ -1,3 +1,4 @@
 # Reviewed false positives in history (no credentials): environment-variable name lists, test strings, host names.
 # Format: commit:file:rule:line. New findings still fail the scan.
 8ff052a6b4e5866a7a3aaeb87be4376bc6a082be:tests/Alondra1.Tests/MailListTests.cs:generic-api-key:144
+1945d0356e111588931fe3147b30bb9550af7b00:tests/Alondra1.Tests/SharedInviteLinkTests.cs:generic-api-key:9
