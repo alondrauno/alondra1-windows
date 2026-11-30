@@ -39,6 +39,13 @@ public sealed partial class CloudController : ObservableObject
 
     /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
     public void Track(Alondra1.Core.Telemetry.UsageEvent e) => _services.Track(e);
+
+    /// <summary>Signed in from this app (the sign-in dialog): recorded with the explicit conversion event (§3.3).</summary>
+    public void SignedIn(bool createdAccount)
+    {
+        _services.SignIn.SignedIn = true;
+        Track(Alondra1.Core.Telemetry.UsageEvent.RegistrationDone(createdAccount));
+    }
     public CloudSyncEngine? Engine => _services.CloudSync;
     public ICloudSyncStore? Store => _services.TaskStore;
     public bool Available => Engine is not null;
@@ -113,6 +120,7 @@ public sealed partial class CloudController : ObservableObject
         {
             Debug.WriteLine("Attachment access check skipped: " + ex.GetType().Name);
         }
+        _services.SignIn.SignedIn = access != Alondra1.Core.Tasks.AttachmentAccess.Local;
         AttachmentAccess = access;
         AttachmentAccessChanged?.Invoke(access);
     }
@@ -276,6 +284,7 @@ public sealed partial class CloudController : ObservableObject
     public async Task LogoutAsync()
     {
         await Account!.LogoutAsync(CancellationToken.None);
+        _services.SignIn.SignedIn = false;
         _enabled = false;
         _periodic.Stop();
         await SyncAsync(); // reports "Sign in to sync" without any request

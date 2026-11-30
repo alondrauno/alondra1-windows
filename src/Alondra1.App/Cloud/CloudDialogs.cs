@@ -216,6 +216,7 @@ public static class CloudDialogs
             try
             {
                 challenge = await cloud.Account!.StartAsync(email.Text, CancellationToken.None);
+                cloud.Track(Alondra1.Core.Telemetry.UsageEvent.RegistrationStarted);
                 codePanel.Visibility = Visibility.Visible;
                 feedback.Text = "If the address can sign in, a code is on its way. It is valid for 10 minutes.";
                 code.Focus();
@@ -231,7 +232,8 @@ public static class CloudDialogs
                 return;
             try
             {
-                await cloud.Account!.VerifyAsync(email.Text, challenge, code.Text, CancellationToken.None);
+                var created = await cloud.Account!.VerifyAsync(email.Text, challenge, code.Text, CancellationToken.None);
+                cloud.SignedIn(created);
                 await cloud.SyncAsync();
                 await cloud.RefreshAttachmentAccessAsync();
                 await redraw();

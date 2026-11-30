@@ -50,7 +50,8 @@ public sealed class CloudAccount(CloudApi api, ICloudSyncStore store)
         (await api.AnonymousAsync(HttpMethod.Post, "/v1/auth/email/start", new JsonObject { ["email"] = email.Trim() }, cancellationToken).ConfigureAwait(false))
         ["challenge_id"]!.GetValue<string>();
 
-    public async Task VerifyAsync(string email, string challengeId, string code, CancellationToken cancellationToken)
+    /// <summary>Signs in. True when this created the account (the server says so), false for an existing one.</summary>
+    public async Task<bool> VerifyAsync(string email, string challengeId, string code, CancellationToken cancellationToken)
     {
         var result = await api.AnonymousAsync(HttpMethod.Post, "/v1/auth/email/verify", new JsonObject
         {
@@ -60,6 +61,7 @@ public sealed class CloudAccount(CloudApi api, ICloudSyncStore store)
         await api.SaveSessionAsync(result, cancellationToken).ConfigureAwait(false);
         await store.SetMetaAsync("email", result["user"]?["email"]?.GetValue<string>(), cancellationToken).ConfigureAwait(false);
         await store.SetMetaAsync("user_id", result["user"]?["id"]?.GetValue<string>(), cancellationToken).ConfigureAwait(false);
+        return result["created"] is JsonValue created && created.TryGetValue<bool>(out var isNew) && isNew;
     }
 
     public async Task<IReadOnlyList<CloudSpace>> SpacesAsync(CancellationToken cancellationToken) =>

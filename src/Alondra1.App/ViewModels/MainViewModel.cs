@@ -2652,6 +2652,13 @@ public sealed class TaskRow : ObservableObject
     }
 }
 
+/// <summary>The account sign-in state, readable without waiting (usage statistics record it with each event).</summary>
+public sealed class SignInState
+{
+    private volatile bool _signedIn;
+    public bool SignedIn { get => _signedIn; set => _signedIn = value; }
+}
+
 public sealed class AppServices
 {
     public required AppConfig Config { get; set; }
@@ -2685,6 +2692,9 @@ public sealed class AppServices
 
     /// <summary>Optional usage statistics (off unless turned on in Settings; null in demo mode and without a cloud).</summary>
     public Alondra1.Core.Telemetry.UsageStatistics? Usage { get; init; }
+
+    /// <summary>Whether an Alondra1 account is signed in now (kept by CloudController; read when an event is recorded).</summary>
+    public SignInState SignIn { get; init; } = new();
 
     /// <summary>Records one usage event when statistics are on (never otherwise).</summary>
     public void Track(Alondra1.Core.Telemetry.UsageEvent e) => Usage?.Track(e);
@@ -2748,15 +2758,18 @@ public sealed class AppServices
         rules.BlocklistEnabled = !config.Reading.BlocklistOff;
         sync.Rules = rules;
         var (cloudApi, cloudAccount, cloudSync, discovery, endpoints) = CreateCloud(config, secrets, taskStore, board, notesBoard, noteAssets, taskFiles, root, tagBoard);
+        var signIn = new SignInState { SignedIn = cloudAccount is not null && await cloudAccount.IsSignedInAsync(CancellationToken.None).ConfigureAwait(false) };
         var usage = cloudAccount is not null && !config.DemoMode
             ? new Alondra1.Core.Telemetry.UsageStatistics(new Alondra1.Core.Telemetry.FileUsageStatisticsStore(Path.Combine(root, "usage-statistics.json")),
                 new Alondra1.App.Cloud.CloudUsageTransport(cloudAccount), new Alondra1.Core.Ports.SystemClock(),
                 typeof(AppServices).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-                    .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "dev")
+                    .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "dev",
+                signedIn: () => signIn.SignedIn)
             : null;
         return new AppServices
         {
             Usage = usage,
+            SignIn = signIn,
             Discovery = discovery,
             Endpoints = endpoints,
             CloudApi = cloudApi,

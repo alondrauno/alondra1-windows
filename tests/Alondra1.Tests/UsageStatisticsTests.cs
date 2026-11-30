@@ -20,10 +20,12 @@ public sealed class UsageStatisticsTests : IDisposable
     private sealed class FakeTransport : IUsageStatisticsTransport
     {
         public List<JsonObject> Sent { get; } = [];
+        public List<bool> AsAccount { get; } = [];
         public UsageSendOutcome Answer { get; set; } = UsageSendOutcome.Accepted;
-        public Task<UsageSendOutcome> SendAsync(JsonObject body, CancellationToken ct)
+        public Task<UsageSendOutcome> SendAsync(JsonObject body, bool asAccount, CancellationToken ct)
         {
             Sent.Add(body);
+            AsAccount.Add(asAccount);
             return Task.FromResult(Answer);
         }
     }
@@ -36,7 +38,8 @@ public sealed class UsageStatisticsTests : IDisposable
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     private string FilePath => Path.Combine(_dir, "usage-statistics.json");
-    private UsageStatistics Make() => new(new FileUsageStatisticsStore(FilePath), _transport, _clock, "1.4.0 (dev)", schedule: false);
+    private bool _signedIn;
+    private UsageStatistics Make() => new(new FileUsageStatisticsStore(FilePath), _transport, _clock, "1.4.0 (dev)", schedule: false, signedIn: () => _signedIn);
     private static List<string> Names(UsageStatistics u) => u.Pending.Select(e => e["event_name"]!.GetValue<string>()).ToList();
 
     [Fact]
@@ -127,6 +130,36 @@ public sealed class UsageStatisticsTests : IDisposable
         Assert.Empty(Make().Pending);
     }
 
+    [Fact]
+    public async Task Before_signing_in_stays_a_guests_and_the_sign_in_goes_with_the_account()
+    {
+        var u = Make();
+        u.SetEnabled(true);
+        u.Track(UsageEvent.TaskCreated("myday"));
+        u.Track(UsageEvent.RegistrationStarted);
+        _signedIn = true;
+        u.Track(UsageEvent.RegistrationDone(newAccount: true));
+        await u.FlushAsync();
+        Assert.Equal([false, true], _transport.AsAccount.ToArray());
+        string[] Names(JsonObject b) => b["events"]!.AsArray().Select(e => e!["event_name"]!.GetValue<string>()).ToArray();
+        Assert.Equal(["session_started", "telemetry_enabled", "app_launched", "task_created", "registration_start"], Names(_transport.Sent[0]));
+        Assert.Equal(["registration_done"], Names(_transport.Sent[1]));
+        Assert.Equal("new_account", _transport.Sent[1]["events"]![0]!["properties"]!["kind"]!.GetValue<string>());
+        Assert.DoesNotContain("\"_account\"", string.Join("", _transport.Sent.Select(b => b.ToJsonString())));
+    }
+
+    [Fact]
+    public async Task Signed_in_events_are_dropped_after_signing_out_not_relabelled()
+    {
+        _signedIn = true;
+        var u = Make();
+        u.SetEnabled(true);
+        _signedIn = false;
+        await u.FlushAsync();
+        Assert.Empty(_transport.Sent);
+        Assert.Empty(u.Pending);
+    }
+
     [Theory]
     [InlineData("MyDay", "myday")]
     [InlineData("Planned", "planned")]
@@ -151,17 +184,19 @@ public sealed class UsageStatisticsTests : IDisposable
         var tokens = new MemoryTokens();
         var server = new Recorder(HttpStatusCode.OK);
         var transport = new CloudUsageTransport(new CloudAccount(new CloudApi(new Uri("http://127.0.0.1:9/"), tokens, server), null!));
-        Assert.Equal(UsageSendOutcome.Accepted, await transport.SendAsync(new JsonObject { ["events"] = new JsonArray() }, CancellationToken.None));
+        Assert.Equal(UsageSendOutcome.Accepted, await transport.SendAsync(new JsonObject { ["events"] = new JsonArray() }, false, CancellationToken.None));
         Assert.Equal(("/v1/telemetry/events", (string?)null), server.Requests[^1]);
         tokens.Access = "token";
         tokens.Refresh = "refresh";
-        await transport.SendAsync(new JsonObject(), CancellationToken.None);
+        await transport.SendAsync(new JsonObject(), true, CancellationToken.None);
         Assert.Equal("Bearer token", server.Requests[^1].Auth);
+        await transport.SendAsync(new JsonObject(), false, CancellationToken.None); // recorded as a guest: no token
+        Assert.Null(server.Requests[^1].Auth);
         server.Status = HttpStatusCode.BadRequest;
-        Assert.Equal(UsageSendOutcome.Invalid, await transport.SendAsync(new JsonObject(), CancellationToken.None));
+        Assert.Equal(UsageSendOutcome.Invalid, await transport.SendAsync(new JsonObject(), false, CancellationToken.None));
         server.Status = HttpStatusCode.TooManyRequests;
-        Assert.Equal(UsageSendOutcome.RateLimited, await transport.SendAsync(new JsonObject(), CancellationToken.None));
+        Assert.Equal(UsageSendOutcome.RateLimited, await transport.SendAsync(new JsonObject(), false, CancellationToken.None));
         server.Status = HttpStatusCode.ServiceUnavailable;
-        Assert.Equal(UsageSendOutcome.Retry, await transport.SendAsync(new JsonObject(), CancellationToken.None));
+        Assert.Equal(UsageSendOutcome.Retry, await transport.SendAsync(new JsonObject(), false, CancellationToken.None));
     }
 }

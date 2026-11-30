@@ -18,10 +18,13 @@ public sealed class UsageStatisticsState
     public List<JsonObject> Queue { get; set; } = [];
 }
 
-/// <summary>Sends one batch (POST /v1/telemetry/events).</summary>
+/// <summary>
+/// Sends one batch (POST /v1/telemetry/events). <paramref name="asAccount"/>: with the account's token (events recorded
+/// signed in); otherwise without one, also when an account is signed in now (analytics spec §3.2).
+/// </summary>
 public interface IUsageStatisticsTransport
 {
-    Task<UsageSendOutcome> SendAsync(JsonObject body, CancellationToken ct);
+    Task<UsageSendOutcome> SendAsync(JsonObject body, bool asAccount, CancellationToken ct);
 }
 
 /// <summary>Accepted, Invalid (refused as invalid: dropped) or Retry (kept for later).</summary>
@@ -37,6 +40,9 @@ public sealed record UsageEvent(string Name, IReadOnlyDictionary<string, object>
     public static readonly UsageEvent TaskDeleted = new("task_deleted");
     public static readonly UsageEvent ListCreated = new("list_created");
     public static readonly UsageEvent SharedListJoined = new("shared_list_joined");
+    public static readonly UsageEvent RegistrationStarted = new("registration_start");
+    /// <summary>The explicit conversion (§3.3), recorded signed in: links this installation to the account.</summary>
+    public static UsageEvent RegistrationDone(bool newAccount) => new("registration_done", new Dictionary<string, object> { ["kind"] = newAccount ? "new_account" : "existing_account" });
 
     public static UsageEvent Launched(bool first) => new("app_launched", new Dictionary<string, object> { ["first_launch"] = first });
     /// <summary>view: myday, important, planned, list or other.</summary>
@@ -70,6 +76,8 @@ public sealed partial class UsageStatistics
     private readonly IClock _clock;
     private readonly string _version;
     private readonly bool _schedule;
+    private readonly Func<bool> _signedIn;
+    private const string AccountFlag = "_account";
     private readonly object _sync = new();
     private readonly SemaphoreSlim _sending = new(1, 1);
     private UsageStatisticsState _state;
@@ -78,8 +86,10 @@ public sealed partial class UsageStatistics
     private TimeSpan _backoff = TimeSpan.Zero;
 
     /// <param name="schedule">Send on a timer (the app); tests call <see cref="FlushAsync"/> themselves.</param>
-    public UsageStatistics(IUsageStatisticsStore store, IUsageStatisticsTransport? transport, IClock clock, string version, bool schedule = true)
+    /// <param name="signedIn">Signed in now: recorded events remember it, so what happened before signing in stays a guest's.</param>
+    public UsageStatistics(IUsageStatisticsStore store, IUsageStatisticsTransport? transport, IClock clock, string version, bool schedule = true, Func<bool>? signedIn = null)
     {
+        _signedIn = signedIn ?? (() => false);
         _store = store;
         _transport = transport;
         _clock = clock;
@@ -160,6 +170,8 @@ public sealed partial class UsageStatistics
                 p[key] = value switch { bool b => JsonValue.Create(b), int i => JsonValue.Create(i), long l => JsonValue.Create(l), _ => JsonValue.Create(value.ToString()) };
             item["properties"] = p;
         }
+        if (_signedIn())
+            item[AccountFlag] = true; // local only, removed before sending
         _state.Queue.Add(item);
         if (_state.Queue.Count > MaxQueue)
             _state.Queue.RemoveRange(0, _state.Queue.Count - MaxQueue); // the oldest go first
@@ -196,20 +208,31 @@ public sealed partial class UsageStatistics
             while (true)
             {
                 List<JsonObject> batch;
+                bool asAccount;
                 lock (_sync)
                 {
                     if (!_state.Enabled || _state.Queue.Count == 0)
                         return;
-                    batch = _state.Queue.Take(Batch).Select(e => (JsonObject)e.DeepClone()).ToList();
+                    // One kind per batch: events recorded as a guest without the account, signed-in ones with it.
+                    asAccount = _state.Queue[0].ContainsKey(AccountFlag);
+                    var kind = asAccount;
+                    batch = _state.Queue.Take(Batch).TakeWhile(e => e.ContainsKey(AccountFlag) == kind).Select(e => (JsonObject)e.DeepClone()).ToList();
                 }
+                foreach (var e in batch)
+                    e.Remove(AccountFlag);
                 UsageSendOutcome outcome;
-                try
+                if (asAccount && !_signedIn())
+                    outcome = UsageSendOutcome.Invalid; // signed out since: never relabelled as a guest's; dropped
+                else
                 {
-                    outcome = await _transport.SendAsync(new JsonObject { ["events"] = new JsonArray([.. batch]) }, ct).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    outcome = UsageSendOutcome.Retry;
+                    try
+                    {
+                        outcome = await _transport.SendAsync(new JsonObject { ["events"] = new JsonArray([.. batch]) }, asAccount, ct).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        outcome = UsageSendOutcome.Retry;
+                    }
                 }
                 if (outcome is UsageSendOutcome.Accepted or UsageSendOutcome.Invalid)
                 {
