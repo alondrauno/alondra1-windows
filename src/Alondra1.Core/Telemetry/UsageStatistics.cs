@@ -41,6 +41,8 @@ public sealed record UsageEvent(string Name, IReadOnlyDictionary<string, object>
     public static readonly UsageEvent ListCreated = new("list_created");
     public static readonly UsageEvent SharedListJoined = new("shared_list_joined");
     public static readonly UsageEvent RegistrationStarted = new("registration_start");
+    /// <summary>A crash (§4 app quality): fatal = the app ended; unhandled = caught by the last-resort handler. No message or stack.</summary>
+    public static UsageEvent Crashed(string kind) => new("app_crashed", new Dictionary<string, object> { ["kind"] = kind });
     /// <summary>The explicit conversion (§3.3), recorded signed in: links this installation to the account.</summary>
     public static UsageEvent RegistrationDone(bool newAccount) => new("registration_done", new Dictionary<string, object> { ["kind"] = newAccount ? "new_account" : "existing_account" });
 
@@ -126,6 +128,27 @@ public sealed partial class UsageStatistics
             Track(UsageEvent.Enabled);
             Track(UsageEvent.Launched(first: true));
         }
+    }
+
+    /// <summary>The current session (written into the crash marker so a fatal crash is counted in its own session).</summary>
+    public string? CurrentSessionId { get { lock (_sync) return _state.Enabled ? _session?.Id : null; } }
+
+    /// <summary>
+    /// A fatal crash found at start (the marker the crashed process left): recorded with the crashed session and time,
+    /// when statistics are on; too old for the server (a week) or without a session, it is not sent.
+    /// </summary>
+    public void RecordCrash(DateTimeOffset at, string? sessionId)
+    {
+        lock (_sync)
+        {
+            if (!_state.Enabled || _state.InstallationId is not { } installation || sessionId is null || _clock.UtcNow - at > MaxAge)
+                return;
+            var current = _session;
+            _session = (sessionId, at);
+            Push(installation, UsageEvent.Crashed("fatal"), at);
+            _session = current;
+        }
+        Schedule(TimeSpan.FromSeconds(30));
     }
 
     /// <summary>Records one event if statistics are on (never otherwise).</summary>
@@ -280,6 +303,44 @@ public sealed partial class UsageStatistics
 }
 
 /// <summary>A JSON file in the app's data folder (deleted contents when statistics are turned off).</summary>
+/// <summary>
+/// The fatal-crash marker: written synchronously by the crashing process (time and session only), read and deleted at
+/// the next start.
+/// </summary>
+public static class CrashMarker
+{
+    public static void Write(string path, DateTimeOffset at, string? sessionId)
+    {
+        try
+        {
+            File.WriteAllText(path, new JsonObject { ["at"] = at.ToString("O"), ["session_id"] = sessionId }.ToJsonString());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more can be done while crashing.
+        }
+    }
+
+    /// <summary>The marker left by a crash, deleted once read (null when there is none).</summary>
+    public static (DateTimeOffset At, string? SessionId)? Take(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+            var o = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+            File.Delete(path);
+            return o?["at"]?.GetValue<string>() is { } at && DateTimeOffset.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when)
+                ? (when, o["session_id"]?.GetValue<string>())
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+}
+
 public sealed class FileUsageStatisticsStore(string path) : IUsageStatisticsStore
 {
     public UsageStatisticsState Load()

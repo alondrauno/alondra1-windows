@@ -41,6 +41,8 @@ public partial class App : Application
             {
             }
 
+            // Caught here, the app goes on: counted as an unhandled error (with usage statistics on; no message or stack).
+            Services?.Track(Alondra1.Core.Telemetry.UsageEvent.Crashed("unhandled"));
             MessageBox.Show(args.Exception.Message, "Alondra1", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
             Shutdown();
@@ -55,6 +57,16 @@ public partial class App : Application
         try
         {
             Services = await AppServices.CreateAsync(home);
+            // A crash that ended the app last time (marker): counted now with its own session and time; then this run's
+            // fatal crashes leave a new marker as the process ends (analytics spec §4 app quality).
+            var marker = Path.Combine(Services.Home, "crash-marker.json");
+            if (Alondra1.Core.Telemetry.CrashMarker.Take(marker) is { } crashed)
+                Services.Usage?.RecordCrash(crashed.At, crashed.SessionId);
+            AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            {
+                if (args.IsTerminating && Services.Usage is { Enabled: true } usage)
+                    Alondra1.Core.Telemetry.CrashMarker.Write(marker, DateTimeOffset.UtcNow, usage.CurrentSessionId);
+            };
         }
         catch (ConfigFormatException ex)
         {

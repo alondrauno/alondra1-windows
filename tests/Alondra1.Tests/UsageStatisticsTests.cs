@@ -160,6 +160,41 @@ public sealed class UsageStatisticsTests : IDisposable
         Assert.Empty(u.Pending);
     }
 
+    [Fact]
+    public void A_fatal_crash_is_counted_at_the_next_start_in_its_own_session_and_time()
+    {
+        var u = Make();
+        Assert.Null(u.CurrentSessionId); // off: nothing to remember
+        u.SetEnabled(true);
+        var crashedSession = u.CurrentSessionId!;
+        var crashedAt = _clock.UtcNow;
+        var marker = Path.Combine(_dir, "crash-marker.json");
+        CrashMarker.Write(marker, crashedAt, crashedSession);
+
+        _clock.UtcNow += TimeSpan.FromHours(3); // the next start
+        var next = Make();
+        var found = CrashMarker.Take(marker);
+        Assert.False(File.Exists(marker));
+        Assert.NotNull(found);
+        next.RecordCrash(found.Value.At, found.Value.SessionId);
+        var crash = next.Pending.Single(e => e["event_name"]!.GetValue<string>() == "app_crashed");
+        Assert.Equal(crashedSession, crash["session_id"]!.GetValue<string>());
+        Assert.Equal("2026-11-30T09:00:00Z", crash["occurred_at"]!.GetValue<string>());
+        Assert.Equal("fatal", crash["properties"]!["kind"]!.GetValue<string>());
+        Assert.Null(CrashMarker.Take(marker));
+    }
+
+    [Fact]
+    public void A_crash_older_than_a_week_or_while_off_is_not_counted()
+    {
+        var u = Make();
+        u.RecordCrash(_clock.UtcNow, Guid.NewGuid().ToString());
+        Assert.Empty(u.Pending);
+        u.SetEnabled(true);
+        u.RecordCrash(_clock.UtcNow - TimeSpan.FromDays(8), Guid.NewGuid().ToString());
+        Assert.DoesNotContain(u.Pending, e => e["event_name"]!.GetValue<string>() == "app_crashed");
+    }
+
     [Theory]
     [InlineData("MyDay", "myday")]
     [InlineData("Planned", "planned")]
