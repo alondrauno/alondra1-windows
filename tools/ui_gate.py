@@ -36,9 +36,19 @@ TODAY = dt.date(2026, 11, 30)
 CLOCK = "2026-11-30T10:00:00+01:00"
 SIZES = {"compact": (1024, 640, "1"), "laptop": (1366, 768, "1.25"), "desktop": (1920, 1080, "1.5")}
 VISUAL_SIZE = "compact"  # baselines at 100 % (the larger sizes are checked for geometry and accessibility)
+# What each snapshot's report must say it shows (workspace, To-do view, open task), so a wrong option cannot pass as
+# the right screen.
+EXPECT = {
+    "myday": {"workspace": "To-do", "view": "smart:MyDay"},
+    "planned": {"workspace": "To-do", "view": "smart:Planned"},
+    "list": {"workspace": "To-do", "view": "list:"},
+    "task": {"workspace": "To-do", "view": "list:", "detail": "Make a packing list"},
+    "notes": {"workspace": "Notes"},
+    "calendar": {"workspace": "Calendar"},
+}
 SCREENS = {
-    "myday": ["--open=To-do", "--select=myday"],
-    "planned": ["--open=To-do", "--select=planned"],
+    "myday": ["--open=To-do", "--select=smart:MyDay"],
+    "planned": ["--open=To-do", "--select=smart:Planned"],
     "list": ["--open=To-do", "--select=list-name:Summer vacation"],
     "task": ["--open=To-do", "--select=list-name:Summer vacation", "--detail=Make a packing list"],
     "notes": ["--open=Notes"],
@@ -186,7 +196,12 @@ def main(argv: list[str]) -> int:
                     continue
                 geometry = Path(str(png) + ".txt")
                 if geometry.exists():
-                    problems += [f"{label}: {line}" for line in geometry.read_text(encoding="utf-8-sig").splitlines() if line.startswith("FAIL ")]
+                    lines = geometry.read_text(encoding="utf-8-sig").splitlines()
+                    problems += [f"{label}: {line}" for line in lines if line.startswith("FAIL ")]
+                    shown = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith(("ok ", "FAIL ")))
+                    for key, want in EXPECT.get(screen, {}).items():
+                        if not shown.get(key, "").startswith(want):
+                            problems.append(f"{label}: shows {key}={shown.get(key)!r}, expected {want!r}")
                 a11y = Path(str(png) + ".a11y.txt")
                 if a11y.exists():
                     lines = a11y.read_text(encoding="utf-8-sig").splitlines()

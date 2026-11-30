@@ -414,6 +414,14 @@ public partial class MainWindow : Window
         }
         else
         {
+            // No hover in snapshots: where the pointer happens to be (on a CI desktop, over a calendar day) must not
+            // change the picture. The window stops hit-testing, and WPF re-evaluates IsMouseOver.
+            if (Content is UIElement root)
+            {
+                root.IsHitTestVisible = false;
+                System.Windows.Input.Mouse.Synchronize();
+                await Task.Delay(200);
+            }
             Trace("var overlays = new List<(Frame");
             var overlays = new List<(FrameworkElement, System.Windows.Media.Imaging.BitmapSource)>();
             // The message body is drawn by WebView2 outside WPF's own rendering; take it from the screen instead.
@@ -435,7 +443,8 @@ public partial class MainWindow : Window
             var displayScale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;
             File.WriteAllText(path + ".txt", $"header {Header.ActualHeight:0} toolbar {Toolbar.ActualHeight:0} window {ActualWidth:0}x{ActualHeight:0} scale {displayScale:0.##}; {Shell.Snapshot.Measure(this)}"
                 + $"{Environment.NewLine}account={_model.SelectedAccount}{Environment.NewLine}count={_model.CountText}{Environment.NewLine}connection={_model.ConnectionLabel}"
-                + $"{Environment.NewLine}single={Dock.Single}{Environment.NewLine}" + string.Join(Environment.NewLine, geometry));
+                + $"{Environment.NewLine}single={Dock.Single}{Environment.NewLine}workspace={_model.WorkspaceName}{Environment.NewLine}view={_model.Todo.CurrentKey}"
+                + $"{Environment.NewLine}detail={_model.Todo.DetailTitle}{Environment.NewLine}" + string.Join(Environment.NewLine, geometry));
         }
 
         Trace("snapshot written");
