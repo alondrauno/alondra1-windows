@@ -13,7 +13,14 @@ public enum SharedRole { Owner, Editor, Participant, Viewer }
 
 public enum SharedState { NotStarted, InProgress, Completed }
 
-public sealed record SharedList(string Id, string Name, SharedMode Mode, SharedRole Role, int MemberCount, long Seq);
+public sealed record SharedList(string Id, string Name, SharedMode Mode, SharedRole Role, int MemberCount, long Seq)
+{
+    /// <summary>The caller muted this list's emails.</summary>
+    public bool Muted { get; init; }
+}
+
+/// <summary>Which shared-list emails the account gets (shared lists spec V2.1 §3.7).</summary>
+public sealed record SharedEmailPrefs(bool Assigned, bool Feedback, bool Due, string Digest, string TimeZone);
 
 public sealed record SharedMember(string UserId, string Label, string? Email, SharedRole Role, bool IsMe);
 
@@ -99,7 +106,32 @@ public sealed class SharedListsClient(CloudApi api)
     private static string Id(string id) => Uri.EscapeDataString(id);
 
     public static SharedList ParseList(JsonObject o) => new(Str(o["id"]) ?? "", Str(o["name"]) ?? "", SharedLists.Mode(Str(o["mode"])),
-        SharedLists.Role(Str(o["role"])), Int(o["member_count"]), o["seq"] is JsonValue s && s.TryGetValue<long>(out var seq) ? seq : 0);
+        SharedLists.Role(Str(o["role"])), Int(o["member_count"]), o["seq"] is JsonValue s && s.TryGetValue<long>(out var seq) ? seq : 0)
+    {
+        Muted = o["muted"] is JsonValue m && m.TryGetValue<bool>(out var muted) && muted,
+    };
+
+    private static bool Bool(JsonNode? n, bool fallback) => n is JsonValue v && v.TryGetValue<bool>(out var b) ? b : fallback;
+
+    public async Task<SharedEmailPrefs> EmailPrefsAsync(CancellationToken ct)
+    {
+        var o = await api.CallAsync(HttpMethod.Get, "/v1/shared-lists/notifications", cancellationToken: ct).ConfigureAwait(false);
+        return new SharedEmailPrefs(Bool(o["assigned"], true), Bool(o["feedback"], true), Bool(o["due"], true), Str(o["digest"]) ?? "off", Str(o["time_zone"]) ?? "UTC");
+    }
+
+    /// <summary>Saves the preferences with this computer's time zone (as IANA), for the morning due-today email.</summary>
+    public Task SetEmailPrefsAsync(SharedEmailPrefs prefs, CancellationToken ct) =>
+        api.CallAsync(HttpMethod.Put, "/v1/shared-lists/notifications", new JsonObject
+        {
+            ["assigned"] = prefs.Assigned, ["feedback"] = prefs.Feedback, ["due"] = prefs.Due, ["digest"] = prefs.Digest, ["time_zone"] = prefs.TimeZone,
+        }, cancellationToken: ct);
+
+    /// <summary>This computer's time zone as an IANA name (UTC when Windows cannot name it).</summary>
+    public static string LocalTimeZone() =>
+        TimeZoneInfo.TryConvertWindowsIdToIanaId(TimeZoneInfo.Local.Id, out var iana) ? iana : TimeZoneInfo.Local.Id.Contains('/', StringComparison.Ordinal) ? TimeZoneInfo.Local.Id : "UTC";
+
+    public Task SetMutedAsync(string listId, bool muted, CancellationToken ct) =>
+        api.CallAsync(HttpMethod.Put, "/v1/shared-lists/" + Id(listId) + "/mute", new JsonObject { ["muted"] = muted }, cancellationToken: ct);
 
     public static SharedTask ParseTask(JsonObject o)
     {

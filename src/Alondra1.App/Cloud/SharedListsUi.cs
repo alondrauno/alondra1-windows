@@ -73,6 +73,8 @@ internal static class SharedListsUi
         string? notice = null;
         var creating = false;
         var joining = false;
+        var emailSettings = false;
+        SharedEmailPrefs? emailPrefs = null;
         SharedInvitePreview? preview = null;
         string? openTask = null; // the task whose details and comments are shown
         string? thread = null; // "each on their own": the participant whose thread the owner reads
@@ -182,24 +184,78 @@ internal static class SharedListsUi
                 if (picker.SelectedIndex < 0 || picker.SelectedIndex >= lists.Count || lists[picker.SelectedIndex].Id == current?.Id)
                     return;
                 current = lists[picker.SelectedIndex];
-                creating = joining = false;
+                creating = joining = emailSettings = false;
                 await Reload();
             };
             var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
             if (lists.Count > 0)
                 top.Children.Add(picker);
-            top.Children.Add(Dialogs.Button("New shared list", () => { creating = true; joining = false; Render(); }));
-            top.Children.Add(Dialogs.Button("Join with a code", () => { joining = true; creating = false; Render(); }));
+            top.Children.Add(Dialogs.Button("New shared list", () => { creating = true; joining = false; emailSettings = false; Render(); }));
+            top.Children.Add(Dialogs.Button("Join with a code", () => { joining = true; creating = false; emailSettings = false; Render(); }));
+            top.Children.Add(Dialogs.Button("Email settings", async () =>
+            {
+                creating = joining = false;
+                emailSettings = true;
+                try
+                {
+                    error = null;
+                    emailPrefs = await client.EmailPrefsAsync(CancellationToken.None);
+                }
+                catch (Exception ex) when (ex is CloudApiException or HttpRequestException)
+                {
+                    error = Message(ex);
+                    emailSettings = false;
+                }
+
+                Render();
+            }));
             panel.Children.Add(top);
             if (lists.Count == 0 && !creating && !joining)
                 panel.Children.Add(Text("You have no shared lists yet. Create one, or join with the code from an invitation email.", muted: true));
 
-            if (creating)
+            if (emailSettings && emailPrefs is not null)
+                RenderEmailSettings(emailPrefs);
+            else if (creating)
                 RenderCreate();
             else if (joining)
                 RenderJoin();
             else if (current is not null && detail is not null)
                 RenderList(current, detail);
+        }
+
+        // Which shared-list emails this account gets (§3.7): only about what concerns the person, at most one every
+        // 10 minutes; lists everyone ticks together send none per change.
+        void RenderEmailSettings(SharedEmailPrefs prefs)
+        {
+            panel.Children.Add(Dialogs.Subtitle("Shared list emails"));
+            panel.Children.Add(Text("Emails go only to the person a change concerns, at most one every 10 minutes. Lists everyone ticks together send none.", muted: true));
+            CheckBox Box(string label, bool value)
+            {
+                var box = new CheckBox { Content = label, IsChecked = value, Margin = new Thickness(0, 2, 0, 4) };
+                panel.Children.Add(box);
+                return box;
+            }
+
+            var assigned = Box("Email me when a task is assigned or given to me", prefs.Assigned);
+            var feedback = Box("Email me when there is feedback for me, or a submission note on my list", prefs.Feedback);
+            var due = Box("Email me in the morning when a task of mine is due today", prefs.Due);
+            var digest = new ComboBox { MinWidth = 160, HorizontalAlignment = HorizontalAlignment.Left };
+            var periods = new[] { ("off", "Never"), ("daily", "Daily"), ("weekly", "Weekly") };
+            foreach (var (_, label) in periods)
+                digest.Items.Add(label);
+            digest.SelectedIndex = Math.Max(0, Array.FindIndex(periods, p => p.Item1 == prefs.Digest));
+            panel.Children.Add(Dialogs.Labeled("Summary of completed tasks in lists I manage", digest));
+            panel.Children.Add(Dialogs.ButtonRow(
+                Dialogs.Primary("Save", async () =>
+                {
+                    var next = new SharedEmailPrefs(assigned.IsChecked == true, feedback.IsChecked == true, due.IsChecked == true,
+                        periods[Math.Max(0, digest.SelectedIndex)].Item1, SharedListsClient.LocalTimeZone());
+                    await Run(() => client.SetEmailPrefsAsync(next, CancellationToken.None), "Email settings saved.");
+                    if (error is null)
+                        emailSettings = false;
+                    Render();
+                }),
+                Dialogs.Button("Cancel", () => { emailSettings = false; Render(); })));
         }
 
         void RenderCreate()
@@ -504,6 +560,12 @@ internal static class SharedListsUi
                 }
             }
 
+            var emails = new CheckBox
+            {
+                Content = "Email me about this list (what is assigned or given to me, feedback, due today)", IsChecked = !list.Muted, Margin = new Thickness(0, 10, 0, 2),
+            };
+            emails.Click += async (_, _) => await Run(() => client.SetMutedAsync(list.Id, emails.IsChecked != true, CancellationToken.None));
+            panel.Children.Add(emails);
             panel.Children.Add(Text("This list is kept on this device, so you can read it and tick tasks offline. If you lose access, the copy is removed the next time this device is online; a device that stays offline keeps its copy until then. Signing out removes it.", muted: true));
             var end = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             if (list.Role == SharedRole.Owner)

@@ -157,4 +157,26 @@ public class SharedListsTests
         Assert.Equal(("DELETE", "/v1/shared-lists/l/tasks/t/comments/c1"), (server.Requests[^1].Method, server.Requests[^1].Path));
         Assert.All(server.Requests, r => Assert.False(r.Tenant));
     }
+
+    [Fact]
+    public async Task EmailSettingsAndMutingFollowTheContract()
+    {
+        var (client, server) = Make();
+        server.Answer = (method, path) => (method, path) switch
+        {
+            ("GET", "/v1/shared-lists/notifications") => """{"assigned":true,"feedback":false,"due":true,"digest":"weekly","time_zone":"Europe/Berlin"}""",
+            ("GET", "/v1/shared-lists") => """{"lists":[{"id":"l","name":"Chores","mode":"assigned","role":"participant","member_count":2,"seq":1,"muted":true}]}""",
+            _ => "{}",
+        };
+        Assert.Equal(new SharedEmailPrefs(true, false, true, "weekly", "Europe/Berlin"), await client.EmailPrefsAsync(CancellationToken.None));
+        await client.SetEmailPrefsAsync(new SharedEmailPrefs(false, true, true, "daily", "Asia/Tokyo"), CancellationToken.None);
+        var put = server.Requests[^1];
+        Assert.Equal(("PUT", "/v1/shared-lists/notifications"), (put.Method, put.Path));
+        Assert.Equal((false, "daily", "Asia/Tokyo"), (put.Body!["assigned"]!.GetValue<bool>(), put.Body!["digest"]!.GetValue<string>(), put.Body!["time_zone"]!.GetValue<string>()));
+        Assert.True(Assert.Single(await client.ListsAsync(CancellationToken.None)).Muted);
+        await client.SetMutedAsync("l", true, CancellationToken.None);
+        Assert.Equal(("PUT", "/v1/shared-lists/l/mute", true), (server.Requests[^1].Method, server.Requests[^1].Path, server.Requests[^1].Body!["muted"]!.GetValue<bool>()));
+        // This computer's zone as an IANA name, as the server expects.
+        Assert.Matches("^[A-Za-z_+-]+(/[A-Za-z0-9_+-]+)*$", SharedListsClient.LocalTimeZone());
+    }
 }
