@@ -1,8 +1,14 @@
 version: 2
+# One pull request per week with every update across ecosystems (closing it skips those versions).
+multi-ecosystem-groups:
+  all:
+    schedule: { interval: weekly }
 updates:
   - package-ecosystem: nuget
     directory: /
-    schedule: { interval: weekly }
+    patterns: ["*"]
+    multi-ecosystem-group: all
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    patterns: ["*"]
+    multi-ecosystem-group: all
