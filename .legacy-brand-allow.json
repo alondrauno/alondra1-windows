@@ -141,6 +141,13 @@
       "reason": "release notes name the retained Dev data folder",
       "compatibility": "as src/HeyGenda.Core/BuildEnvironment.cs",
       "removal": "with that entry"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "match": "Alondra1-dev-setup\\.exe(\\.sha256)?",
+      "reason": "the Dev setup is also published under its name from before the rename",
+      "compatibility": "download links already shared with testers and the website's Dev download",
+      "removal": "no link uses the old name"
     }
   ]
 }

@@ -61,7 +61,10 @@ jobs:
           else
             gh release create dev-latest --prerelease --title "Hey Genda Dev (latest)" --notes "$notes" --verify-tag
           fi
-          gh release upload dev-latest artifacts/HeyGenda-dev-setup.exe artifacts/HeyGenda-dev-setup.exe.sha256 --clobber
+          # Links shared before the rename (AL1-SPEC-0017) keep working: the same setup under its old name.
+          cp artifacts/HeyGenda-dev-setup.exe artifacts/Alondra1-dev-setup.exe
+          (cd artifacts && sha256sum Alondra1-dev-setup.exe > Alondra1-dev-setup.exe.sha256)
+          gh release upload dev-latest artifacts/HeyGenda-dev-setup.exe artifacts/HeyGenda-dev-setup.exe.sha256 artifacts/Alondra1-dev-setup.exe artifacts/Alondra1-dev-setup.exe.sha256 --clobber
 
   prod-setup:
     if: startsWith(github.ref, 'refs/tags/v')

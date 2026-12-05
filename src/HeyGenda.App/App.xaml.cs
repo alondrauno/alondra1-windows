@@ -62,6 +62,13 @@ public partial class App : Application
             HeyGenda.Core.Demo.SampleCatalog.AccountCount = Math.Clamp(count, 2, 15);
         if (demo || Arguments.Contains("--perf"))
             home = Path.Combine(Path.GetTempPath(), "heygenda-fixtures", Guid.NewGuid().ToString("N"));
+        // Diagnostics for demo runs and for an explicit --home folder (snapshots, marketing captures); a normal start
+        // never reads them. --clock=<ISO 8601 moment>: a fixed clock, so dates in snapshots are the same on every run
+        // (UI quality gate). Set before the services open the boards, which keep the clock they are given.
+        var forceable = demo || Arguments.Any(argument => argument.StartsWith("--home=", StringComparison.Ordinal));
+        if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--clock=", StringComparison.Ordinal)) is { } clock
+            && DateTimeOffset.TryParse(clock["--clock=".Length..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var moment))
+            Clock = new HeyGenda.Core.Ports.FixedClock(moment);
         try
         {
             Services = await AppServices.CreateAsync(home);
@@ -96,16 +103,10 @@ public partial class App : Application
             }
         }
 
-        // Diagnostics for demo runs and for an explicit --home folder (snapshots, marketing captures): --theme=light|dark
-        // overrides the theme for this session; a normal start never reads it.
-        var forceable = demo || Arguments.Any(argument => argument.StartsWith("--home=", StringComparison.Ordinal));
+        // --theme=light|dark overrides the theme for this session (demo runs and an explicit --home folder only).
         if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--theme=", StringComparison.Ordinal)) is { } theme
             && Enum.TryParse<ThemePreference>(theme["--theme=".Length..], ignoreCase: true, out var forced))
             Services.Config.Appearance.Theme = forced;
-        // --clock=<ISO 8601 moment>: a fixed clock, so dates in snapshots are the same on every run (UI quality gate).
-        if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--clock=", StringComparison.Ordinal)) is { } clock
-            && DateTimeOffset.TryParse(clock["--clock=".Length..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var moment))
-            Clock = new HeyGenda.Core.Ports.FixedClock(moment);
         ThemeService.ForceHighContrast = demo && Arguments.Contains("--high-contrast");
         ThemeService.Apply(Services.Config.Appearance);
         ThemeService.Watch(() => Services.Config.Appearance);
