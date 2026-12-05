@@ -54,6 +54,20 @@ public static class SearchScopes
         _ => module.ToString(),
     };
 
+    /// <summary>The workspace (tab) name of a module.</summary>
+    public static string WorkspaceOf(SearchModule module) => module switch
+    {
+        SearchModule.Todo => "To-do",
+        _ => module.ToString(),
+    };
+
+    /// <summary>"Mail, Calendar, To-do, Notes and Contacts": the modules in a sentence.</summary>
+    public static string Names(IEnumerable<SearchModule> modules)
+    {
+        var names = modules.Select(ModuleName).ToList();
+        return names.Count <= 1 ? string.Concat(names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+    }
+
     /// <summary>The module of a workspace name, or null (an unknown or removed module such as Chat).</summary>
     public static SearchModule? FromWorkspace(string? workspace) => workspace switch
     {
@@ -84,11 +98,14 @@ public static class SearchScopes
         },
     };
 
-    /// <summary>The modules a results panel searches, or empty when the module filters its own view in place.</summary>
-    public static IReadOnlyList<SearchModule> PanelModules(SearchReach reach, SearchModule module) => reach switch
+    /// <summary>
+    /// The modules a results panel searches, or empty when the module filters its own view in place. Only modules in
+    /// <paramref name="available"/> (all when null) are searched: a module that is off on this PC never shows results.
+    /// </summary>
+    public static IReadOnlyList<SearchModule> PanelModules(SearchReach reach, SearchModule module, IReadOnlyCollection<SearchModule>? available = null) => reach switch
     {
-        SearchReach.All => AllModules,
-        SearchReach.AllMail => [SearchModule.Mail],
+        SearchReach.All => available is null ? AllModules : AllModules.Where(available.Contains).ToList(),
+        SearchReach.AllMail => available is null || available.Contains(SearchModule.Mail) ? [SearchModule.Mail] : [],
         // Calendar has no list to filter, so its own search shows results too.
         _ => module == SearchModule.Calendar ? [SearchModule.Calendar] : [],
     };

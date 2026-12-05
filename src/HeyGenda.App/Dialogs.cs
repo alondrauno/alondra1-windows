@@ -54,11 +54,14 @@ public static class Dialogs
 
     // ---------- Settings ----------
 
-    public static void ShowSettings(Window owner, MainViewModel model, int page = 0)
+    /// <param name="section">The section to open by its name ("Background", "Cloud"…); Features when null or not shown.</param>
+    public static void ShowSettings(Window owner, MainViewModel model, string? section = null)
     {
         var window = Create("Settings", owner, 800, 640, scroll: false);
         window.MinWidth = 620;
         window.MinHeight = 480;
+        Action featuresChanged = () => { };
+        var features = FeaturesPage(window, model, () => featuresChanged());
 
         // Appearance
         var appearance = Page();
@@ -288,6 +291,7 @@ public static class Dialogs
         // Layout: section list on the left, the chosen section on the right; only the section scrolls.
         var pages = new (string Name, string Icon, UIElement Page)[]
         {
+            ("Features", "Todo", features),
             ("Appearance", "Settings", appearance), ("Background", "Image", backgroundPage), ("Mail", "Mail", mail), ("Accounts", "Contacts", accounts),
             ("Connections", "Refresh", connections), ("Data", "Archive", data), ("Cloud", "Upload", Cloud.CloudDialogs.Page(model)),
             ("Tags", "Tag", Tags.TagUi.ManagePage(model.TagBoard, () => window, tagId =>
@@ -329,7 +333,20 @@ public static class Dialogs
             scroll.Content = pages[nav.SelectedIndex].Page;
             scroll.ScrollToTop();
         };
-        nav.SelectedIndex = Math.Clamp(page, 0, pages.Length - 1);
+        // Sections of Mail (and of the accounts it connects) are shown only while Mail is on (Todo-first desktop spec).
+        string[] mailSections = ["Mail", "Accounts", "Connections", "Mail rules", "Blocked senders"];
+        void ShowSections()
+        {
+            for (var i = 0; i < pages.Length; i++)
+                ((ListBoxItem)nav.Items[i]).Visibility = mailSections.Contains(pages[i].Name) && !model.MailOn ? Visibility.Collapsed : Visibility.Visible;
+            if (nav.SelectedItem is ListBoxItem { Visibility: Visibility.Collapsed })
+                nav.SelectedIndex = 0;
+        }
+
+        featuresChanged = ShowSections;
+        var start = Array.FindIndex(pages, p => p.Name == section);
+        nav.SelectedIndex = start < 0 || (mailSections.Contains(pages[start].Name) && !model.MailOn) ? 0 : start;
+        ShowSections();
         Frames.TryGetValue(window, out var parts);
         parts!.Body.Content = grid;
 
@@ -375,6 +392,81 @@ public static class Dialogs
         window.ShowDialog();
 
         static StackPanel Page() => new() { Margin = new Thickness(24, 20, 24, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+    }
+
+    // ---------- Features ----------
+
+    /// <summary>
+    /// Settings → Features (Todo-first desktop spec SET-01..03): To-do is always on; Mail and Notes are switched on or off
+    /// for this Windows user at once, without a restart. Turning a module off hides it and stops its work; nothing is
+    /// deleted, and turning it on again brings everything back.
+    /// </summary>
+    private static StackPanel FeaturesPage(Window window, MainViewModel model, Action changed)
+    {
+        var page = new StackPanel { Margin = new Thickness(24, 20, 24, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+        page.Children.Add(Title("Features"));
+        page.Children.Add(Subtitle("Your Hey Genda experience", first: true));
+        page.Children.Add(Note("Choose which tools are available on this computer. Your choice stays on this computer and is not synced."));
+        if (model.Features.Recovered)
+            page.Children.Add(Note("Your earlier choice could not be read, so only To-do is on. Nothing was deleted: turn on the tools you use."));
+
+        var todo = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var always = new TextBlock { Text = "Always on", VerticalAlignment = VerticalAlignment.Top };
+        always.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        DockPanel.SetDock(always, Dock.Right);
+        todo.Children.Add(always);
+        var todoText = new StackPanel();
+        todoText.Children.Add(new TextBlock { Text = "To-do", FontWeight = FontWeights.SemiBold });
+        todoText.Children.Add(Note("Organize your tasks, lists and daily plans."));
+        todo.Children.Add(todoText);
+        System.Windows.Automation.AutomationProperties.SetName(todo, "To-do, always on");
+        page.Children.Add(todo);
+
+        page.Children.Add(Switch(HeyGenda.Core.Features.OptionalModule.Mail, "Mail", "Manage your email from Hey Genda, with the calendar and contacts of your mail accounts.",
+            "Your accounts, messages and passwords stay on this computer while Mail is off. To remove them, turn Mail on and remove the accounts in Accounts."));
+        page.Children.Add(Switch(HeyGenda.Core.Features.OptionalModule.Notes, "Notes", "Create and organize standalone notes.",
+            "Your notes stay on this computer and in your Hey Genda account while Notes is off. Task notes and checklists are part of To-do and are not affected."));
+        return page;
+
+        UIElement Switch(HeyGenda.Core.Features.OptionalModule module, string name, string description, string whenOff)
+        {
+            var box = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+            var check = Check(name, model.Features.State.IsOn(module));
+            ((TextBlock)check.Content).FontWeight = FontWeights.SemiBold;
+            System.Windows.Automation.AutomationProperties.SetAutomationId(check, "Feature" + name);
+            System.Windows.Automation.AutomationProperties.SetHelpText(check, description);
+            box.Children.Add(check);
+            box.Children.Add(Note(description));
+            var status = Note(model.Features.State.IsOn(module) ? "" : whenOff);
+            status.Visibility = status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            box.Children.Add(status);
+            check.Click += async (_, _) =>
+            {
+                var on = check.IsChecked == true;
+                check.IsEnabled = false;
+                try
+                {
+                    // Off with unsaved work: the open note is saved first; a mail sync that already runs finishes.
+                    if (!on && module == HeyGenda.Core.Features.OptionalModule.Notes && model.Notes.HasNote)
+                        await model.Notes.FlushAsync();
+                    if (!model.Features.Set(module, on))
+                    {
+                        check.IsChecked = !on;
+                        Alert(window, $"Your choice could not be saved, so {name} was not changed. Try again.", "Hey Genda");
+                        return;
+                    }
+
+                    status.Text = on ? "" : whenOff + (module == HeyGenda.Core.Features.OptionalModule.Mail && model.IsSyncing ? " A mail sync that was already running finishes; nothing new starts." : "");
+                    status.Visibility = status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                    changed();
+                }
+                finally
+                {
+                    check.IsEnabled = true;
+                }
+            };
+            return box;
+        }
     }
 
     // ---------- Import ----------

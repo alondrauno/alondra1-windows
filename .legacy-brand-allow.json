@@ -112,6 +112,13 @@
       "removal": "no supported install predates the rename"
     },
     {
+      "path": "installer/test-setup.ps1",
+      "match": "\"alondra1-dev\"",
+      "reason": "package test checks the Dev data folder where setup hands off the module choice",
+      "compatibility": "as src/HeyGenda.Core/BuildEnvironment.cs",
+      "removal": "with that entry"
+    },
+    {
       "path": "artifact:*HeyGenda.Persistence.dll",
       "match": "alondra1(-dev)?(-shared)?-v1",
       "reason": "DPAPI entropy labels compiled into the build",

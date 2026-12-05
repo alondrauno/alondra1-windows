@@ -137,7 +137,7 @@ public static class PlanUi
             {
                 if (DateTimeOffset.TryParse(failed.ResetsAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at))
                     box.Children.Add(Text("More plans are available on " + at.ToLocalTime().ToString("f", CultureInfo.CurrentCulture) + ".", muted: true));
-                box.Children.Add(Dialogs.ButtonRow(Dialogs.Button("Usage & limits", () => { window.Close(); Dialogs.ShowSettings(owner, model, UsagePageIndex); })));
+                box.Children.Add(Dialogs.ButtonRow(Dialogs.Button("Usage & limits", () => { window.Close(); Dialogs.ShowSettings(owner, model, UsageSection); })));
             }
             return box;
         }
@@ -484,7 +484,7 @@ public static class PlanUi
     }
 
     /// <summary>The position of Usage &amp; limits in Settings (see Dialogs.ShowSettings).</summary>
-    public const int UsagePageIndex = 10;
+    public const string UsageSection = "Usage & limits";
 
     /// <summary>Settings → Usage &amp; limits: the account's Plan for me allowance (counts only, never costs).</summary>
     public static StackPanel UsagePage(MainViewModel model)

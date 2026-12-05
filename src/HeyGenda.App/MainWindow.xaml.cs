@@ -46,6 +46,12 @@ public partial class MainWindow : Window
                 SetGrouping(model.Messages, model.GroupProperty);
         };
         model.ComposeRequested += ShowCompose;
+        // A module turned on or off in Settings → Features: tabs and lists follow at once (no restart).
+        model.FeaturesChanged += () =>
+        {
+            FillSelectors();
+            UpdateStatusDot();
+        };
         model.SettingsRequested += () => Dialogs.ShowSettings(this, model);
         Loaded += async (_, _) => { model.Track(HeyGenda.Core.Telemetry.UsageEvent.Launched(first: false)); await model.Cloud.StartAsync(); };
         model.AccountRequested += account => Dialogs.ShowAccount(this, model, account);
@@ -84,7 +90,12 @@ public partial class MainWindow : Window
             ApplyReaderColors();
             WriteLaunchLog();
             if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--open-eml=", StringComparison.Ordinal)) is { } eml)
-                await OpenMessageFileAsync(eml["--open-eml=".Length..].Trim('"'));
+            {
+                if (model.MailOn)
+                    await OpenMessageFileAsync(eml["--open-eml=".Length..].Trim('"'));
+                else
+                    WriteCheck("open-eml: Mail is off on this PC (Settings → Features); nothing was opened");
+            }
             // Diagnostics: --account=<name> picks the Mail account; --sync syncs every account once at start (before a
             // --snapshot), as F5 would; --send-check sends between the first two manual accounts. Results go to logs\check.log.
             if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--account=", StringComparison.Ordinal)) is { } chosen)
@@ -118,7 +129,8 @@ public partial class MainWindow : Window
                 ExitAfterDiagnostics();
             else if (App.Arguments.FirstOrDefault(argument => argument.StartsWith("--snapshot=", StringComparison.Ordinal)) is { } snapshot)
                 await SnapshotAsync(snapshot["--snapshot=".Length..]);
-            else if (model.Config.Accounts.Count == 0 && !model.IsDemo && !App.Arguments.Contains("--demo"))
+            // The mail setup prompt belongs to Mail: a Todo-only start opens My Day without it (Todo-first desktop spec).
+            else if (model.MailOn && model.Config.Accounts.Count == 0 && !model.IsDemo && !App.Arguments.Contains("--demo"))
                 Dialogs.ShowWelcome(this, model);
         };
     }
@@ -393,11 +405,11 @@ public partial class MainWindow : Window
             {
                 "compose" => () => Dialogs.ShowCompose(this, _model, null),
                 "settings" => () => Dialogs.ShowSettings(this, _model),
-                "background" => () => Dialogs.ShowSettings(this, _model, 1),
-                "mail" => () => Dialogs.ShowSettings(this, _model, 2),
-                "tags" => () => Dialogs.ShowSettings(this, _model, 7),
-                "rules" => () => Dialogs.ShowSettings(this, _model, 8),
-                "blocked" => () => Dialogs.ShowSettings(this, _model, 9),
+                "background" => () => Dialogs.ShowSettings(this, _model, "Background"),
+                "mail" => () => Dialogs.ShowSettings(this, _model, "Mail"),
+                "tags" => () => Dialogs.ShowSettings(this, _model, "Tags"),
+                "rules" => () => Dialogs.ShowSettings(this, _model, "Mail rules"),
+                "blocked" => () => Dialogs.ShowSettings(this, _model, "Blocked senders"),
                 "rule" => () => HeyGenda.App.Rules.RuleUi.Edit(this, _model, _model.Rules?.Rules.FirstOrDefault()),
                 "filters" => () => Dialogs.ShowMailFilters(this, _model),
                 "account" => () => Dialogs.ShowAccount(this, _model, null),
@@ -405,7 +417,7 @@ public partial class MainWindow : Window
                 "conflict" => () => _ = HeyGenda.App.Notes.NotesSamples.ShowConflictAsync(this, _model.Notes),
                 "plan" => () => HeyGenda.App.Tasks.PlanUi.Show(this, _model),
                 "planpreview" => () => HeyGenda.App.Tasks.PlanUi.Show(this, _model, HeyGenda.App.Tasks.PlanUi.SampleDraft()),
-                "usage" => () => Dialogs.ShowSettings(this, _model, HeyGenda.App.Tasks.PlanUi.UsagePageIndex),
+                "usage" => () => Dialogs.ShowSettings(this, _model, HeyGenda.App.Tasks.PlanUi.UsageSection),
                 "list" => () => HeyGenda.App.Tasks.TodoDialogs.Prompt(this, "New list", "Name (emoji welcome)", "Untitled list"),
                 "alert" => () => Dialogs.Alert(this, "Replace the account list with this file? Existing account modes stay as they are, and saved mail is not deleted.", "Hey Genda", MessageBoxButton.OKCancel),
                 _ => () => { },
@@ -620,7 +632,7 @@ public partial class MainWindow : Window
         Add(_model.IsMail ? $"This folder: {_model.ScopeTitle}" : $"Only {SearchScopes.ModuleName(search.Module)}", SearchReach.Module);
         if (_model.IsMail)
             Add("All mail (every account and folder on this PC)", SearchReach.AllMail);
-        Add("All of Hey Genda (Mail, Calendar, To-do, Notes, Contacts)", SearchReach.All);
+        Add($"All of Hey Genda ({string.Join(", ", SearchScopes.AllModules.Where(m => _model.IsWorkspaceOn(SearchScopes.WorkspaceOf(m))).Select(SearchScopes.ModuleName))})", SearchReach.All);
         menu.PlacementTarget = button;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         menu.IsOpen = true;
@@ -1335,7 +1347,7 @@ public partial class MainWindow : Window
         }
 
         menu.Items.Add(Command("Sync now", "Refresh", _model.SyncCommand, "F5"));
-        if (_model.SelectedMessage is not null && _model.Notes.IsAvailable)
+        if (_model.SelectedMessage is not null && _model.Notes.IsAvailable && _model.NotesOn)
         {
             menu.Items.Add(Command("Create note from this email", "Notes", null, action: () => _ = _model.CreateNoteFromMailAsync(withPictures: false)));
             if (_model.Attachments.Any(a => a.IsPicture))

@@ -700,6 +700,10 @@ public sealed partial class NotesViewModel : ObservableObject
                 else
                     OpenLink("alondra://task/" + link.Id);
                 break;
+            case NoteLink.Event or NoteLink.Contact or NoteLink.Mail when !Host.MailOn:
+                // Mail (with Calendar and Contacts) is off on this PC: the link is kept, nothing turns Mail on.
+                SetStatus("Turn on Mail in Settings → Features to open this link.");
+                break;
             case NoteLink.Event:
                 var (events, _) = await Host.LinkTargetsAsync();
                 if (events.FirstOrDefault(e => e.Id == link.Id) is { } ev)

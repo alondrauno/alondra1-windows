@@ -43,7 +43,7 @@ public partial class TodoToolbar : UserControl
     private void CloudButton_Click(object sender, RoutedEventArgs e)
     {
         if (Model is { } model)
-            Dialogs.ShowSettings(Owner, model.Host, page: 6);
+            Dialogs.ShowSettings(Owner, model.Host, "Cloud");
     }
 
     private void MoreButton_Click(object sender, RoutedEventArgs e)

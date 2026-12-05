@@ -305,13 +305,14 @@ public static class TagUi
     /// The cross-module view of a tag: mail, notes, tasks and calendar events carrying it, grouped, with counts and the
     /// normal open action. Items not on this PC (for example mail kept on another computer) are listed as such.
     /// </summary>
-    public static void ShowItems(Window owner, TagBoard board, string tagId, Func<TagLink, TaggedItem> resolve)
+    /// <param name="resolve">Null for an item that is not shown (its module is off on this PC).</param>
+    public static void ShowItems(Window owner, TagBoard board, string tagId, Func<TagLink, TaggedItem?> resolve)
     {
         if (board.Find(tagId) is not { } tag)
             return;
         var window = Dialogs.Create($"Tagged “{tag.Name}”", owner, 560, 560);
         var panel = Dialogs.Panel(window);
-        var items = board.LinksOf(tagId).Select(resolve).ToList();
+        var items = board.LinksOf(tagId).Select(resolve).OfType<TaggedItem>().ToList();
         if (items.Count == 0)
             panel.Children.Add(Dialogs.Note("Nothing has this tag yet."));
         foreach (var group in items.GroupBy(i => i.Module).OrderBy(g => Array.IndexOf(["Mail", "Notes", "To Do", "Calendar"], g.Key)))
