@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alondra1.com/schemas/notes-v1.schema.json",
-  "title": "Alondra1 note (v1)",
+  "$id": "https://heygenda.com/schemas/notes-v1.schema.json",
+  "title": "Hey Genda note (v1)",
   "description": "A note, private to its owner within a space. Plain-text notes (title/body) from older clients stay valid; rich notes add doc (note-document-v1), folder, favorite/archive/trash state, picture assets and links. Written by the Windows and Android apps and synced through /v1/sync and /v1/notes.",
   "type": "object",
   "additionalProperties": false,
@@ -39,7 +39,7 @@
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "description": "Client id: 32 lowercase hex characters from Alondra1 apps."
+      "description": "Client id: 32 lowercase hex characters from Hey Genda apps."
     },
     "title": {
       "type": "string",
@@ -130,7 +130,7 @@
           }
         }
       },
-      "description": "References to other Alondra1 objects. Targets are checked by whoever opens them; a missing target is shown as unavailable."
+      "description": "References to other Hey Genda objects. Targets are checked by whoever opens them; a missing target is shown as unavailable."
     },
     "createdUtc": {
       "type": "string",

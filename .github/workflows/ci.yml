@@ -35,10 +35,10 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/packages.lock.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - run: dotnet restore Alondra1.slnx
-      - run: dotnet build Alondra1.slnx -c Release --no-restore
+      - run: dotnet restore HeyGenda.slnx
+      - run: dotnet build HeyGenda.slnx -c Release --no-restore
       # Includes ContractSchemaTests, which keep contract/schemas and contract/fixtures in step with the model.
-      - run: dotnet test Alondra1.slnx -c Release --no-build --logger trx --results-directory TestResults
+      - run: dotnet test HeyGenda.slnx -c Release --no-build --logger trx --results-directory TestResults
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -66,7 +66,7 @@ jobs:
           python -I tools/test_quality_gate.py
           python -I tools/test_design_lint.py
           python -I tools/design_lint.py
-      - run: dotnet build src/Alondra1.App/Alondra1.App.csproj -c Release
+      - run: dotnet build src/HeyGenda.App/HeyGenda.App.csproj -c Release
       - name: ${{ inputs.visual_candidates && 'Screens; candidate baselines for review' || 'Screens, compared with the approved baselines' }}
         shell: bash
         env:
@@ -93,13 +93,21 @@ jobs:
       - name: Publish prod and dev
         shell: pwsh
         run: |
-          dotnet publish src/Alondra1.App/Alondra1.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:Alondra1Environment=prod -o out/prod
-          dotnet publish src/Alondra1.App/Alondra1.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:Alondra1Environment=dev -o out/dev
+          dotnet publish src/HeyGenda.App/HeyGenda.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:HeyGendaEnvironment=prod -o out/prod
+          dotnet publish src/HeyGenda.App/HeyGenda.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:HeyGendaEnvironment=dev -o out/dev
       - name: No endpoint of the other environment
         shell: pwsh
         run: |
           ./scripts/check-environment.ps1 -Environment prod -Path out/prod
           ./scripts/check-environment.ps1 -Environment dev -Path out/dev
+      # Hey Genda rename (AL1-SPEC-0017 §21.1): source and the prod build's assemblies (framework-dependent, so each
+      # DLL is scanned on its own; the single-file bundle is too large) carry no unauthorised legacy names.
+      - name: Legacy-branding scan (source and prod assemblies)
+        shell: pwsh
+        run: |
+          dotnet publish src/HeyGenda.App/HeyGenda.App.csproj -c Release -r win-x64 --self-contained false -p:HeyGendaEnvironment=prod -p:ContinuousIntegrationBuild=true -p:DebugType=none -o out/prod-files
+          python scripts/legacy_brand_scan.py --self-test
+          python scripts/legacy_brand_scan.py --artifact out/prod-files
 
   docs-links:
     runs-on: ubuntu-latest

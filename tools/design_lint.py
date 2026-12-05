@@ -1,8 +1,8 @@
-"""Design-system checks for the Windows app (AL1-SPEC-0014 §11.3; alondra1-strategy quality/UI-QUALITY-GATE.md).
+"""Design-system checks for the Windows app (AL1-SPEC-0014 §11.3; heygenda-strategy quality/UI-QUALITY-GATE.md).
 
 - Every brush in Themes/Light.xaml and Themes/Dark.xaml equals what design/token-map.json says: a design-system token
   of the pinned version (with an optional alpha byte) or a reasoned exception; both themes define the same brushes.
-- No color literals elsewhere in src/Alondra1.App (XAML hex values, Color.FromRgb/FromArgb, Colors.X, Brushes.X, "#hex"
+- No color literals elsewhere in src/HeyGenda.App (XAML hex values, Color.FromRgb/FromArgb, Colors.X, Brushes.X, "#hex"
   strings) unless a sourceExceptions entry with a reason covers the line; no gradient brushes.
 - The tag palette in Tags/TagUi.cs equals the map's; the brush pairs drawn on each other meet WCAG contrast in both
   themes; tags 3:1 on the surface.
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "src" / "Alondra1.App"
+APP = ROOT / "src" / "HeyGenda.App"
 THEMES = {"light": APP / "Themes" / "Light.xaml", "dark": APP / "Themes" / "Dark.xaml"}
 TAG_UI = APP / "Tags" / "TagUi.cs"
 XAML_HEX = re.compile(r"\"#[0-9A-Fa-f]{6,8}\"")

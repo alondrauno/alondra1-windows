@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alondra1.com/schemas/note-document-v1.schema.json",
-  "title": "Alondra1 note document (v1)",
-  "description": "The canonical rich-text form of a note: a ProseMirror/Tiptap-style JSON node tree shared by the Windows and Android apps (alondra1-backend contract/notes-editor/docs/DOCUMENT-FORMAT.md). HTML is only produced for clipboard and export. A document with a higher schemaVersion than a client supports is shown read-only and never rewritten.",
+  "$id": "https://heygenda.com/schemas/note-document-v1.schema.json",
+  "title": "Hey Genda note document (v1)",
+  "description": "The canonical rich-text form of a note: a ProseMirror/Tiptap-style JSON node tree shared by the Windows and Android apps (heygenda-backend contract/notes-editor/docs/DOCUMENT-FORMAT.md). HTML is only produced for clipboard and export. A document with a higher schemaVersion than a client supports is shown read-only and never rewritten.",
   "type": "object",
   "required": [
     "type",

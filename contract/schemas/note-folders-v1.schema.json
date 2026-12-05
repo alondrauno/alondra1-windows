@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alondra1.com/schemas/note-folders-v1.schema.json",
-  "title": "Alondra1 note folder (v1)",
+  "$id": "https://heygenda.com/schemas/note-folders-v1.schema.json",
+  "title": "Hey Genda note folder (v1)",
   "description": "A user-created folder for notes. Folders nest through parentId. Deleting a folder never deletes its notes; clients move them out (folderId null).",
   "type": "object",
   "additionalProperties": false,

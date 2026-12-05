@@ -1,5 +1,5 @@
 {
   "alg": "Ed25519",
   "key_id": "test-prod-1",
-  "signature": "8wDisX4ZkLevYjiHDM9Q9+jiL//0SEI3CqZwavZnFD3+AAgXqMY1nml/PBd8uil1CvY7R4PXdiOsDlidMB2pAQ=="
+  "signature": "2bOvQfv1z/L95bfaTn9y0jUR4bmaqx3nf4Erq9B6O4YwCRlUu6cLqUyHWgIZC6CjNXle47nBgANxb9PJPVL5Aw=="
 }

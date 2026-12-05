@@ -16,8 +16,8 @@ $ErrorActionPreference = "Stop"
 $windows = Split-Path -Parent $PSScriptRoot
 $localDotnet = Join-Path $env:LOCALAPPDATA "dotnet"
 if (Test-Path (Join-Path $localDotnet "dotnet.exe")) { $env:DOTNET_ROOT = $localDotnet }
-if (-not $Exe) { $Exe = Get-ChildItem (Join-Path $windows "src\Alondra1.App\bin\Debug") -Recurse -Filter Alondra1.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
-$fixtures = Join-Path $windows "tests\Alondra1.Tests\Fixtures\Mail"
+if (-not $Exe) { $Exe = Get-ChildItem (Join-Path $windows "src\HeyGenda.App\bin\Debug") -Recurse -Filter HeyGenda.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
+$fixtures = Join-Path $windows "tests\HeyGenda.Tests\Fixtures\Mail"
 $out = Join-Path $windows ("artifacts\snapshot-matrix\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force $out | Out-Null
 

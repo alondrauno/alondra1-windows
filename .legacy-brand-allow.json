@@ -1,0 +1,139 @@
+{
+  "entries": [
+    {
+      "path": "*",
+      "match": "alondrauno",
+      "reason": "GitHub organisation kept (D-021)",
+      "compatibility": "repository and release URLs",
+      "removal": "owner renames the organisation"
+    },
+    {
+      "path": "*",
+      "match": "alondra://(task/?)?|\"alondra\"|\\balondra(?=:// links)",
+      "reason": "note-link scheme stored inside note documents (alondra://task/<id>) and the editor's allowed link protocols",
+      "compatibility": "every note written by any client before and after the rename",
+      "removal": "never (data format); a new scheme would be added alongside"
+    },
+    {
+      "path": "*",
+      "match": "(assets|editor)\\.alondra1\\.invalid",
+      "reason": "placeholder hosts the notes editor maps to local files; stored in note documents",
+      "compatibility": "notes with pictures written before the rename",
+      "removal": "never (data format)"
+    },
+    {
+      "path": "*",
+      "match": "alondra1\\\\?\\.dev",
+      "reason": "live DEV zone until heygenda.dev is delegated (MANUAL_ACTIONS MA-2); clients accept both zones",
+      "compatibility": "installed Dev clients and current DNS",
+      "removal": "Dev cutover to heygenda.dev"
+    },
+    {
+      "path": "*",
+      "match": "alondra1-todo",
+      "reason": "task export document format id",
+      "compatibility": "export files written by every client must stay importable",
+      "removal": "never (data format); a v2 format would add a new id"
+    },
+    {
+      "path": "*",
+      "match": "alondra1\\.discovery/v[12]",
+      "reason": "signed discovery schema id",
+      "compatibility": "installed clients compare it exactly",
+      "removal": "a new schema version adopted by every supported client"
+    },
+    {
+      "path": "contract/fixtures/discovery-v1/*",
+      "match": "\"service\": \"alondra1-api\"",
+      "reason": "discovery endpoint service name in generated fixtures",
+      "compatibility": "installed clients filter endpoints by it",
+      "removal": "with the discovery schema id"
+    },
+    {
+      "path": ".gitleaksignore",
+      "historical": true,
+      "reason": "gitleaks fingerprints name files at the commits where they were reviewed",
+      "removal": "never (history)"
+    },
+    {
+      "path": "src/HeyGenda.Core/Cloud/Discovery/DiscoveryManifest.cs",
+      "match": "\"alondra1-api\"|alondra1\\)",
+      "reason": "discovery service name; dev host pattern accepts the old zone",
+      "compatibility": "signed manifests published before the rename",
+      "removal": "with the discovery schema id (service); Dev cutover (zone)"
+    },
+    {
+      "path": "src/HeyGenda.Core/BuildEnvironment.cs",
+      "match": "\"alondra1-dev\"",
+      "reason": "Dev data folder %LOCALAPPDATA%\\alondra1-dev",
+      "compatibility": "Dev installs keep their settings, mail and tasks (D-021)",
+      "removal": "never for Dev; Prod uses heygenda"
+    },
+    {
+      "path": "src/HeyGenda.Persistence/Dpapi*.cs",
+      "match": "\"alondra1(-dev)?(-shared)?-v1\"",
+      "reason": "DPAPI entropy labels",
+      "compatibility": "secrets and caches encrypted before the rename stay readable",
+      "removal": "never (changing it makes stored secrets unreadable)"
+    },
+    {
+      "path": "src/HeyGenda.Providers/OAuthService.cs",
+      "match": "\"alondra1\"",
+      "reason": "OAuth token store key",
+      "compatibility": "Google and Microsoft sign-ins made before the rename",
+      "removal": "a release that migrates the stored token under a new key"
+    },
+    {
+      "path": "src/HeyGenda.Core/Cloud/CloudApi.cs",
+      "match": "\"alondra1-cloud\"",
+      "reason": "cloud account id stored in local settings and the secret store",
+      "compatibility": "cloud sign-ins made before the rename",
+      "removal": "a release that migrates the stored account id"
+    },
+    {
+      "path": "src/HeyGenda.Core/Cloud/SharedInviteLink.cs",
+      "match": "\"alondra1-dev\"",
+      "reason": "Dev invite link scheme registered by Dev installs and Android Dev",
+      "compatibility": "invite links sent from Dev clients",
+      "removal": "never for Dev; Prod uses heygenda"
+    },
+    {
+      "path": "tests/HeyGenda.Tests/SharedInviteLinkTests.cs",
+      "match": "\"alondra1-dev\"",
+      "reason": "test of the Dev invite link scheme",
+      "compatibility": "as SharedInviteLink.cs",
+      "removal": "with that entry"
+    },
+    {
+      "path": "installer/heygenda.iss",
+      "match": "\"alondra1-dev\"|\\\\Alondra1(\\.exe|\\.\\*\\.dll|\\.\\*\\.json|\\.lnk| Dev\\.lnk)",
+      "reason": "Dev link scheme; removal of the old binaries and shortcuts on upgrade",
+      "compatibility": "installs made before the rename are upgraded in place",
+      "removal": "no supported install predates the rename"
+    },
+    {
+      "path": "artifact:*HeyGenda.Persistence.dll",
+      "match": "alondra1(-dev)?(-shared)?-v1",
+      "reason": "DPAPI entropy labels compiled into the build",
+      "compatibility": "as src/HeyGenda.Persistence/Dpapi*.cs",
+      "removal": "never",
+      "optional": true
+    },
+    {
+      "path": "artifact:*HeyGenda.Core.dll",
+      "match": "alondra1-(cloud|api|dev)(?![a-z0-9.-])|heygenda\\|alondra1\\)",
+      "reason": "cloud account id, discovery service name, Dev data folder and invite scheme (both environments' constants are compiled in; the build flag selects one at run time)",
+      "compatibility": "as the matching source entries",
+      "removal": "with the matching source entries",
+      "optional": true
+    },
+    {
+      "path": "artifact:*HeyGenda.Providers.dll",
+      "match": "(?<![A-Za-z0-9\\\\./-])alondra1(?![A-Za-z0-9\\\\./-])",
+      "reason": "OAuth token store key compiled into the build",
+      "compatibility": "as src/HeyGenda.Providers/OAuthService.cs",
+      "removal": "with that entry",
+      "optional": true
+    }
+  ]
+}

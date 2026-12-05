@@ -1,4 +1,4 @@
-"""UI quality gate (AL1-SPEC-0014 §10; alondra1-strategy quality/UI-QUALITY-GATE.md). The same file in every app
+"""UI quality gate (AL1-SPEC-0014 §10; heygenda-strategy quality/UI-QUALITY-GATE.md). The same file in every app
 repository; what it runs and which files count as UI-affecting come from ui-gate.json next to it (one level up).
 
     python -I tools/quality_gate.py               # run every required check on the staged snapshot, write the report

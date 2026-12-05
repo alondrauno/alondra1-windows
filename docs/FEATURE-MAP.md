@@ -1,18 +1,18 @@
-# Feature map: Alondra1 for Windows
+# Feature map: Hey Genda for Windows
 
-<img src="images/alondra1-logo-64.png" alt="" width="48" align="right">
+<img src="images/heygenda-logo-64.png" alt="" width="48" align="right">
 
 A complete, structured list of what the Windows app does: high-level **capabilities**, the **features** inside each, and every **atomic feature** (one behavior you can test). Each feature names the code that implements it, the tests that cover it and the document that explains it. The goal is to let you plan and add a feature **without scanning the code**: find the closest existing feature, follow its code pointers, and use the [recipes](#recipes-adding-a-feature) at the end.
 
 - User-facing description: [FEATURES.md](FEATURES.md). Design and rules: [ARCHITECTURE.md](ARCHITECTURE.md), [GUIDELINES.md](GUIDELINES.md).
-- The same capabilities on Android and in the backend: [alondra1-android FEATURE-MAP](https://github.com/alondrauno/alondra1-android/blob/main/docs/FEATURE-MAP.md) and [alondra1-backend FEATURE-MAP](https://github.com/alondrauno/alondra1-backend/blob/main/docs/FEATURE-MAP.md) (which also has the cross-platform parity table).
+- The same capabilities on Android and in the backend: [heygenda-android FEATURE-MAP](https://github.com/alondrauno/heygenda-android/blob/main/docs/FEATURE-MAP.md) and [heygenda-backend FEATURE-MAP](https://github.com/alondrauno/heygenda-backend/blob/main/docs/FEATURE-MAP.md) (which also has the cross-platform parity table).
 - Keep this file current: a change that adds, removes or changes a user-visible behavior updates its row here in the same commit.
 
 **Status:** **Done**: implemented and tested. **Partial**: works with a stated limit. **Gap**: known missing piece (not hidden; listed so it can be planned).
 
 **IDs:** `CAPABILITY-FEATURE-NN`, stable once published. Shared capabilities use the same codes on every platform (`TODO`, `NOTE`, `CAL`, `SYNC`, …).
 
-**Paths** are relative to `src/` unless they start with `tests/`, `docs/` or another top-level folder. `App` = `Alondra1.App`, `Core` = `Alondra1.Core`, `Persistence` = `Alondra1.Persistence`, `Mail` = `Alondra1.Mail`, `Providers` = `Alondra1.Providers`. Tests are in `tests/Alondra1.Tests/`.
+**Paths** are relative to `src/` unless they start with `tests/`, `docs/` or another top-level folder. `App` = `HeyGenda.App`, `Core` = `HeyGenda.Core`, `Persistence` = `HeyGenda.Persistence`, `Mail` = `HeyGenda.Mail`, `Providers` = `HeyGenda.Providers`. Tests are in `tests/HeyGenda.Tests/`.
 
 ## Capability overview
 
@@ -25,7 +25,7 @@ A complete, structured list of what the Windows app does: high-level **capabilit
 | 5 | [Notes](#5-notes-note) | Organization, editor, lists, tables, pictures, saving, search, links, mail and calendar, import and export, sync, conflicts | `Core/Notes`, `Persistence/SqliteTaskStore.Notes.cs`, `App/Notes`, editor bundle `App/Assets/NotesEditor` |
 | 6 | [Contacts](#6-contacts-cont) | Account contacts with search | `Providers/OrganizerGateway.cs` |
 | 7 | [Account organizer data](#7-account-organizer-data-org) | Feature switches, account tasks, provider notes import | `Providers/OrganizerGateway.cs`, `Core/Organizer` |
-| 8 | [Alondra1 account and cloud](#8-alondra1-account-and-cloud-cloud) | Sign-in, plan, devices | `Core/Cloud/CloudAccount.cs`, `App/Cloud` |
+| 8 | [Hey Genda account and cloud](#8-heygenda-account-and-cloud-cloud) | Sign-in, plan, devices | `Core/Cloud/CloudAccount.cs`, `App/Cloud` |
 | 9 | [Cloud Sync](#9-cloud-sync-sync) | Enable and merge, outbox, push and pull, conflicts, pictures, status | `Core/Cloud/CloudSyncEngine.cs`, `App/Cloud/CloudController.cs` |
 | 10 | [Appearance](#10-appearance-look) | Themes, colors, backgrounds, icons, density | `App/ThemeService.cs`, `App/Themes`, `App/Shell/Background*.cs` |
 | 11 | [Settings, configuration and data](#11-settings-configuration-and-data-set) | Settings pages, configuration import and export, first run, demo, storage | `App/Dialogs.cs`, `Core/Config`, `Persistence/ConfigFileStore.cs` |
@@ -198,7 +198,7 @@ Code: `Core/Cloud/ArchiveClient.cs`, `App/Cloud/CloudController.cs` (`ArchiveMes
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| MAIL-ARCH-01 | More → Archive to Alondra1 Cloud copies the raw message (≤ 25 MB) | Done | Paid plan; the mailbox is not changed. |
+| MAIL-ARCH-01 | More → Archive to Hey Genda Cloud copies the raw message (≤ 25 MB) | Done | Paid plan; the mailbox is not changed. |
 | MAIL-ARCH-02 | Duplicate archive is reported, not stored twice | Done | |
 | MAIL-ARCH-03 | Search the archive window (Settings → Cloud) | Done | |
 | MAIL-ARCH-04 | Read-only plan blocks new archive uploads with a reason | Done | |
@@ -259,7 +259,7 @@ Code: `Core/Tasks/Reminders.cs`, `App/Tasks/ReminderNotifier.cs`.
 | TODO-REM-03 | Windows notification (can be turned off) | Done | Clicking opens the task. |
 | TODO-REM-04 | Correct across DST; never shown twice | Done | Marked delivered before display. |
 | TODO-REM-05 | Reminders move with each repeat | Done | |
-| TODO-REM-06 | Reminders while Alondra1 is closed | Gap | Shown at next start. |
+| TODO-REM-06 | Reminders while Hey Genda is closed | Gap | Shown at next start. |
 
 ### TODO-LIST: Lists and groups
 
@@ -336,7 +336,7 @@ Code: `Core/Tasks/TodoTransfer.cs`, `App/Tasks/TodoDataActions.cs`, `App/Tasks/T
 
 ## 5. Notes (`NOTE`)
 
-Code: domain `Core/Notes/` (`NotesBoard` = single writer, `NotesModels`, `NoteAssets`, `NoteMerge`); storage `Persistence/SqliteTaskStore.Notes.cs` (todo.db tables `notes`, `note_folders`, `note_assets`, FTS5 `notes_fts`); UI `App/Notes/` (`NotesView`, `NotesViewModel`, `NoteEditorHost`, `NoteConflictDialog`); editor bundle `App/Assets/NotesEditor/` built from alondra1-backend `contract/notes-editor`. Tests: `NotesTests`, plus the editor's own tests in alondra1-backend. Docs: [NOTES.md](NOTES.md). Contract: `note-document-v1`, `notes-v1`, `note-folders-v1` schemas in alondra1-backend.
+Code: domain `Core/Notes/` (`NotesBoard` = single writer, `NotesModels`, `NoteAssets`, `NoteMerge`); storage `Persistence/SqliteTaskStore.Notes.cs` (todo.db tables `notes`, `note_folders`, `note_assets`, FTS5 `notes_fts`); UI `App/Notes/` (`NotesView`, `NotesViewModel`, `NoteEditorHost`, `NoteConflictDialog`); editor bundle `App/Assets/NotesEditor/` built from heygenda-backend `contract/notes-editor`. Tests: `NotesTests`, plus the editor's own tests in heygenda-backend. Docs: [NOTES.md](NOTES.md). Contract: `note-document-v1`, `notes-v1`, `note-folders-v1` schemas in heygenda-backend.
 
 ### NOTE-ORG: Organization
 
@@ -354,7 +354,7 @@ Code: domain `Core/Notes/` (`NotesBoard` = single writer, `NotesModels`, `NoteAs
 | NOTE-ORG-10 | List previews, dates, favorite and pin marks, picture thumbnails | Done | |
 
 ### NOTE-EDIT: Editor and formatting
-Code: `App/Notes/NoteEditorHost.cs` (WebView2 host, bridge), editor source in alondra1-backend `contract/notes-editor/src/editor.js`.
+Code: `App/Notes/NoteEditorHost.cs` (WebView2 host, bridge), editor source in heygenda-backend `contract/notes-editor/src/editor.js`.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -456,7 +456,7 @@ Code: `Core/Cloud/CloudSyncEngine.cs`, `Core/Notes/NotesBoard.cs` (`ResolveConfl
 
 ## 6b. Tags (`TAG`)
 
-Code: `Alondra1.Core/Tags` (TagBoard, TagRules), `Alondra1.Persistence/SqliteTaskStore.Tags.cs` (todo.db schema 6), `Alondra1.App/Tags/TagUi.cs`; Cloud Sync in `CloudSyncEngine` (`tag`, `tag_link`). Tests: `TagTests.cs`. Spec: FEATURES_EXTENSION Part B §2.
+Code: `HeyGenda.Core/Tags` (TagBoard, TagRules), `HeyGenda.Persistence/SqliteTaskStore.Tags.cs` (todo.db schema 6), `HeyGenda.App/Tags/TagUi.cs`; Cloud Sync in `CloudSyncEngine` (`tag`, `tag_link`). Tests: `TagTests.cs`. Spec: FEATURES_EXTENSION Part B §2.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -471,7 +471,7 @@ Code: `Alondra1.Core/Tags` (TagBoard, TagRules), `Alondra1.Persistence/SqliteTas
 
 ## 6c. Mail rules and blocked senders (`RULE`, `BLOCK`)
 
-Code: `Alondra1.Core/Rules` (RuleEngine, MailMatch, RuleValidator, MailRuleService), `Alondra1.Persistence/SqlitePersonalStore.Rules.cs` (personal.db tables), `SyncCoordinator` (incoming after new mail is saved; guard on every send), `Alondra1.App/Rules/RuleUi.cs`. Tests: `MailRuleTests.cs`. Spec: FEATURES_EXTENSION Part B §3–§5.
+Code: `HeyGenda.Core/Rules` (RuleEngine, MailMatch, RuleValidator, MailRuleService), `HeyGenda.Persistence/SqlitePersonalStore.Rules.cs` (personal.db tables), `SyncCoordinator` (incoming after new mail is saved; guard on every send), `HeyGenda.App/Rules/RuleUi.cs`. Tests: `MailRuleTests.cs`. Spec: FEATURES_EXTENSION Part B §3–§5.
 
 Execution owner: mail exists only in the Windows app, so this app is the single processor of its accounts' rules (no other client or the cloud runs them). Incoming rules need a durable local copy: they run for accounts in Personal mode, on mail that arrives after an account's first download; Online-mode accounts and the first download are never processed (no silent backfill). Nothing runs in the background while the app is closed.
 
@@ -517,7 +517,7 @@ Code: `Providers/OrganizerGateway.cs`, `Core/Organizer/OrganizerModels.cs`, `App
 
 ---
 
-## 8. Alondra1 account and cloud (`CLOUD`)
+## 8. Hey Genda account and cloud (`CLOUD`)
 
 Code: `Core/Cloud/CloudApi.cs` (HTTPS client, refresh, `X-Request-ID`), `Core/Cloud/Discovery/` (signed discovery, Ed25519, failover), `Core/BuildEnvironment.cs`, `Core/Cloud/CloudAccount.cs`, `App/Cloud/CloudDialogs.cs` (Settings → Cloud), `App/Cloud/CloudController.cs`. Tests: `CloudSyncTests`, `DiscoveryTests` (shared fixture cases), `CloudLiveTests` (opt-in). Docs: [CLOUD.md](CLOUD.md).
 
@@ -529,20 +529,20 @@ Code: `Core/Cloud/CloudApi.cs` (HTTPS client, refresh, `X-Request-ID`), `Core/Cl
 | CLOUD-PLAN-01 | Show plan and its state (active, grace, read-only) from server entitlements | Done | |
 | CLOUD-PLAN-02 | Manage account online (opens the web account page) | Done | Payment is a placeholder (backend `BILLING_SPEC.md`). |
 | CLOUD-DEV-01 | List signed-in devices | Done | |
-| CLOUD-CFG-01 | `cloud.baseUrl`, `cloud.syncMinutes`; `ALONDRA1_CLOUD_URL` override | Done | HTTPS only, except loopback; must be a host of the build's environment. |
-| CLOUD-SHARE-01 | Shared lists (shared lists spec V2.1 §3.7): To-do sidebar → Shared lists: the person's lists, New shared list (Together, Assigned, Each on their own), Join with a code or the email link, or from the Web join page's Open in the Alondra1 app (the installer registers `alondra1://`, Dev `alondra1-dev://`, for the current user; a running app takes the link over a per-user pipe and Shared lists opens on the invitation), tasks with ticks by role and mode, add and delete (owners and editors), progress overall and by person, people, invitations by email with role, revoke, remove, leave, delete; task details with comments (one thread per task, or per participant in Each on their own, submission notes, Ask for corrections), due date and repeat on add (each next instance made by the server), Stop repeating; this device's copy per account (DPAPI, `shared-lists` folder): opens offline, ticks, new tasks and comments made offline wait in a queue and are sent in order, refused changes are dropped with a notice, lists the account lost are removed at the next refresh, signing out deletes the copy; people, invitations and deleting need a connection; Email settings (assigned or given, feedback, due today, completion digest; this computer's time zone as IANA) and Email me about this list (mute) for the server's notification emails | Done (offline copy) | `Core/Cloud/SharedListsClient.cs`, `Core/Cloud/SharedListsSync.cs`, `Persistence/DpapiSharedListsCache.cs`, `App/Cloud/SharedListsUi.cs`; `SharedListsTests`, `SharedListsSyncTests`. No space header; no attachments. |
+| CLOUD-CFG-01 | `cloud.baseUrl`, `cloud.syncMinutes`; `HEYGENDA_CLOUD_URL` override | Done | HTTPS only, except loopback; must be a host of the build's environment. |
+| CLOUD-SHARE-01 | Shared lists (shared lists spec V2.1 §3.7): To-do sidebar → Shared lists: the person's lists, New shared list (Together, Assigned, Each on their own), Join with a code or the email link, or from the Web join page's Open in the Hey Genda app (the installer registers `heygenda://`, Dev `heygenda-dev://`, for the current user; a running app takes the link over a per-user pipe and Shared lists opens on the invitation), tasks with ticks by role and mode, add and delete (owners and editors), progress overall and by person, people, invitations by email with role, revoke, remove, leave, delete; task details with comments (one thread per task, or per participant in Each on their own, submission notes, Ask for corrections), due date and repeat on add (each next instance made by the server), Stop repeating; this device's copy per account (DPAPI, `shared-lists` folder): opens offline, ticks, new tasks and comments made offline wait in a queue and are sent in order, refused changes are dropped with a notice, lists the account lost are removed at the next refresh, signing out deletes the copy; people, invitations and deleting need a connection; Email settings (assigned or given, feedback, due today, completion digest; this computer's time zone as IANA) and Email me about this list (mute) for the server's notification emails | Done (offline copy) | `Core/Cloud/SharedListsClient.cs`, `Core/Cloud/SharedListsSync.cs`, `Persistence/DpapiSharedListsCache.cs`, `App/Cloud/SharedListsUi.cs`; `SharedListsTests`, `SharedListsSyncTests`. No space header; no attachments. |
 | CLOUD-DISC-01 | Signed discovery manifest (`alondra1.discovery/v1`): Ed25519 over the exact bytes, environment, validity, monotonic version, host allowlist | Done | Passes all 32 shared fixture cases (contract/fixtures/discovery-v1). |
 | CLOUD-DISC-02 | Sources: primary, mirror, verified cache (`discovery-cache.json`, atomic), bundled list until its expiry; no redirects, conditional GET | Done | Only when the cloud is in use; trust list empty until the owner creates the signing keys. |
 | CLOUD-DISC-03 | Failover on transport errors, timeouts, 502/503/504 (Retry-After honoured); never on 401/403/404/429; same body on retry; no refresh replay | Done | `EndpointFailoverHandler`. |
 | CLOUD-DISC-04 | Refresh every 15 min with jitter (checked before each sync) and right after a sync that found the cloud offline | Done | `CloudController.RefreshEndpointsAsync`. |
-| CLOUD-ENV-01 | Dev build (`-p:Alondra1Environment=dev`): own data folder `alondra1-dev`, DPAPI entropy, dev endpoints and keys, DEV badge and title | Done | `BuildEnvironment`. |
+| CLOUD-ENV-01 | Dev build (`-p:HeyGendaEnvironment=dev`): own data folder `heygenda-dev`, DPAPI entropy, dev endpoints and keys, DEV badge and title | Done | `BuildEnvironment`. |
 | CLOUD-ENV-02 | A dev build refuses prod hosts and a prod build refuses dev hosts | Done | |
 | CLOUD-SPACE-01 | Choose among several spaces, accept invitations; per-space outbox and cursors | Gap | Uses the personal space (spec v1.1 §8.2, P0 personal / P1 shared). |
 | CLOUD-CAL-01 | Local calendar event store and sync kind `event` | Gap | Spec v1.1 P1; provider events stay separate. |
 
 ## 9. Cloud Sync (`SYNC`)
 
-Code: `Core/Cloud/CloudSyncEngine.cs`, `Core/Cloud/CloudContracts.cs` (`ICloudSyncStore`, kinds), `Persistence/SqliteTaskStore.cs` (outbox, versions, meta, issues), `App/Cloud/CloudController.cs`. Tests: `CloudSyncTests`, `NotesTests`, `CloudLiveTests`. Protocol: alondra1-backend ADR 0005.
+Code: `Core/Cloud/CloudSyncEngine.cs`, `Core/Cloud/CloudContracts.cs` (`ICloudSyncStore`, kinds), `Persistence/SqliteTaskStore.cs` (outbox, versions, meta, issues), `App/Cloud/CloudController.cs`. Tests: `CloudSyncTests`, `NotesTests`, `CloudLiveTests`. Protocol: heygenda-backend ADR 0005.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -566,7 +566,7 @@ Code: `Core/Cloud/CloudSyncEngine.cs`, `Core/Cloud/CloudContracts.cs` (`ICloudSy
 
 ## 10. Appearance (`LOOK`)
 
-Code: `App/ThemeService.cs`, `App/Themes/{Light,Dark,Controls,Icons}.xaml`, `App/Shell/BackgroundService.cs`, `App/Shell/BackgroundEditor.cs`, `App/Controls/Alondra1Icon.cs`. Tests: `UiDesignTests`, `LegibilityTests`. Docs: [UI-DESIGN.md](UI-DESIGN.md).
+Code: `App/ThemeService.cs`, `App/Themes/{Light,Dark,Controls,Icons}.xaml`, `App/Shell/BackgroundService.cs`, `App/Shell/BackgroundEditor.cs`, `App/Controls/HeyGendaIcon.cs`. Tests: `UiDesignTests`, `LegibilityTests`. Docs: [UI-DESIGN.md](UI-DESIGN.md).
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -592,7 +592,7 @@ Code: `App/Dialogs.cs` (`ShowSettings`, `ShowImport`, `ShowWelcome`), `Core/Conf
 | SET-FIRST-01 | First launch: sample data, import a configuration, or add an account | Done | |
 | SET-DEMO-01 | Demo mode (`--demo`): labeled sample data in a temporary folder | Done | Seeds tasks and notes. |
 | SET-NOTE-01 | Notes settings: sort, panes, max picture size, trash retention | Done | `config.json` → `notes`. |
-| SET-ABOUT-01 | Settings → About: version and environment, Copy diagnostics (no email address, ids, mail or contents), Send feedback on dev builds (the public alondra1-www issue form) | Done | `Core/Diagnostics.cs`, `DiagnosticsTests`. |
+| SET-ABOUT-01 | Settings → About: version and environment, Copy diagnostics (no email address, ids, mail or contents), Send feedback on dev builds (the public heygenda-www issue form) | Done | `Core/Diagnostics.cs`, `DiagnosticsTests`. |
 
 ## 12. Security and privacy (`SEC`)
 
@@ -605,7 +605,7 @@ Code: `Persistence/DpapiSecretStore.cs`, `Core/Security/ConnectionPolicy.cs`, `P
 | SEC-OAUTH-01 | Public OAuth clients only, user-supplied client ids | Done | |
 | SEC-WEB-01 | Mail HTML and the notes editor run in isolated WebView2 hosts with strict CSP; navigation blocked | Done | |
 | SEC-FILE-01 | Stored file paths are relative and checked to stay in their folder | Done | |
-| SEC-PRIV-01 | No ads; network goes only to added mail accounts and the Alondra1 cloud (after signing in, or for usage statistics the user turned on) | Done | |
+| SEC-PRIV-01 | No ads; network goes only to added mail accounts and the Hey Genda cloud (after signing in, or for usage statistics the user turned on) | Done | |
 | SEC-STAT-01 | Optional usage statistics (analytics spec §3–§6): off unless turned on in Settings → Data (with a cloud, never in demo mode); random installation id made on opting in, deleted with the queue on opting out; nothing before consent; registry values only (tasks by view, lists, Plan for me gate and results, shared lists, launches, sessions); bounded queue kept a week, batches of 50, backoff; guest events sent without the token, signed-in events with it, `registration_done` links the installation after signing in | Done | `Core/Telemetry/UsageStatistics.cs`, `Cloud/CloudUsageTransport.cs`; `UsageStatisticsTests`. |
 | SEC-STAT-02 | Crash counts: a crash that ends the app leaves a marker (time and session) and is sent as `app_crashed` fatal at the next start; an error the last-resort handler catches is sent as unhandled; never a message, stack or file (`crash.txt` stays local) | Done | `Core/Telemetry/CrashMarker`; only with usage statistics on. |
 
@@ -616,7 +616,7 @@ Code: `installer/` (Inno Setup, `publish.ps1`), `App/App.xaml.cs`, `App/CommandL
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
 | OPS-INST-01 | Per-user installer, no admin prompt; Start menu and optional desktop shortcut; Apps entry | Done | |
-| OPS-INST-02 | Upgrades in place; uninstall keeps `%LOCALAPPDATA%\alondra1` | Done | |
+| OPS-INST-02 | Upgrades in place; uninstall keeps `%LOCALAPPDATA%\heygenda` | Done | |
 | OPS-INST-03 | Self-contained single-file build (no .NET needed), Windows 10/11 x64 | Done | |
 | OPS-CLI-01 | Setup switches: `--import-config`, `--import-passwords`, `--sync`, `--send-check`, `--account`, `--exit` (exit codes) | Done | |
 | OPS-CLI-02 | Snapshot switches: `--snapshot`, `--open`, `--width`, `--height`, `--scale`, `--search`, `--select`, `--detail`, `--day`, `--dialog` (incl. `conflict`), `--theme` | Done | |
@@ -624,9 +624,9 @@ Code: `installer/` (Inno Setup, `publish.ps1`), `App/App.xaml.cs`, `App/CommandL
 | OPS-LOG-01 | Crash handler writes `logs\crash.txt` | Done | |
 | OPS-CHK-01 | Reinstall check, reader check, snapshot matrix scripts | Done | |
 | OPS-CI-01 | CI: build, test, Markdown link check, gitleaks; both builds published and checked for the other environment's endpoints | Done | `scripts/check-environment.ps1`. |
-| OPS-REL-01 | Dev setup (Alondra1 Dev, own AppId) on every main push as a workflow artifact | Done | |
+| OPS-REL-01 | Dev setup (Hey Genda Dev, own AppId) on every main push as a workflow artifact | Done | |
 | OPS-REL-02 | Prod setup on `vX.Y.Z`, signed and published only after approval in the `prod` environment; refuses to publish unsigned | Done | Signing identity: `WINDOWS_SIGNING_PFX_BASE64`, `WINDOWS_SIGNING_PASSWORD` (prod only). |
-| OPS-INST-04 | Dev installer identity: `Alondra1 Dev`, own AppId and folder; installs next to prod | Done | `installer/alondra1.iss /DDev`. |
+| OPS-INST-04 | Dev installer identity: `Hey Genda Dev`, own AppId and folder; installs next to prod | Done | `installer/heygenda.iss /DDev`. |
 
 ---
 
@@ -635,7 +635,7 @@ Code: `installer/` (Inno Setup, `publish.ps1`), `App/App.xaml.cs`, `App/CommandL
 | Store | File | Owner (single writer) | Schema / version |
 | --- | --- | --- | --- |
 | Configuration | `config.json` (+ `.bak`) | `ConfigFileStore` via `MainViewModel` | `AppConfig.SchemaVersion` |
-| Secrets | `secrets\*` | `DpapiSecretStore` | one file per account; `alondra1-cloud` for the cloud refresh token |
+| Secrets | `secrets\*` | `DpapiSecretStore` | one file per account; `heygenda-cloud` for the cloud refresh token |
 | Mail copy, outbox, organizer cache, mail rules | `personal.db` | `SqlitePersonalStore` (batches from `SyncCoordinator`; rules from `MailRuleService`) | `PRAGMA user_version`; rule tables are additive (`mail_rules`, `mail_block_entries`, `mail_rule_executions`, `mail_quarantine`, `mail_block_exemptions`) |
 | Tasks, notes, sync state | `todo.db` | `TaskBoard` (tasks), `NotesBoard` (notes), `CloudSyncEngine` (remote apply) | schema **5**: 3 = sync tables, 4 = notes, 5 = `sync_issues.copy_id` |
 | Task files | `task-files\<task>\` | `TaskFileStore` | |
@@ -646,9 +646,9 @@ Code: `installer/` (Inno Setup, `publish.ps1`), `App/App.xaml.cs`, `App/CommandL
 
 Each recipe lists every place to touch, in order. Follow the closest existing feature (named in brackets) as a template.
 
-- **A new To-do field** [`TODO-DATE-01` start date]: `Core/Tasks/TodoModels.cs` → `TaskBoard` change set (and its inverse) → `TaskQueries` if it affects views → `TodoTransfer` (JSON/CSV/iCal) → `App/Tasks/TodoView*.cs` details pane → contract `contract/schemas/todo-v1.schema.json` + fixtures (mirrored in alondra1-backend; `contract-sync` CI) → backend `internal/tasks` validation → Android `TaskEntity` + `WireMapper` → tests `TodoTests`, `ContractSchemaTests`. Stored as JSON in todo.db, so no SQL migration unless it must be indexed.
-- **A new note editor command** [`NOTE-EDIT-05` divider]: alondra1-backend `contract/notes-editor/src/editor.js` (toolbar item) and `schema.js` (if it adds a node or mark; also `contract/schemas/note-document-v1.schema.json` and `docs/DOCUMENT-FORMAT.md`) → `npm test` → `npm run build` copies the bundle into both apps → commit the bundle in alondra1-windows and alondra1-android.
-- **A new host ↔ editor message** [`checklistToTask`]: editor `editor.js` (`post` / `window.alondra.*`) → `contract/notes-editor/docs/HOST-BRIDGE.md` → Windows `App/Notes/NotesViewModel.cs` `OnEditorMessageAsync` → Android `features/notes/NotesScreens.kt` `handleEditorMessage`.
+- **A new To-do field** [`TODO-DATE-01` start date]: `Core/Tasks/TodoModels.cs` → `TaskBoard` change set (and its inverse) → `TaskQueries` if it affects views → `TodoTransfer` (JSON/CSV/iCal) → `App/Tasks/TodoView*.cs` details pane → contract `contract/schemas/todo-v1.schema.json` + fixtures (mirrored in heygenda-backend; `contract-sync` CI) → backend `internal/tasks` validation → Android `TaskEntity` + `WireMapper` → tests `TodoTests`, `ContractSchemaTests`. Stored as JSON in todo.db, so no SQL migration unless it must be indexed.
+- **A new note editor command** [`NOTE-EDIT-05` divider]: heygenda-backend `contract/notes-editor/src/editor.js` (toolbar item) and `schema.js` (if it adds a node or mark; also `contract/schemas/note-document-v1.schema.json` and `docs/DOCUMENT-FORMAT.md`) → `npm test` → `npm run build` copies the bundle into both apps → commit the bundle in heygenda-windows and heygenda-android.
+- **A new host ↔ editor message** [`checklistToTask`]: editor `editor.js` (`post` / `window.heygenda.*`) → `contract/notes-editor/docs/HOST-BRIDGE.md` → Windows `App/Notes/NotesViewModel.cs` `OnEditorMessageAsync` → Android `features/notes/NotesScreens.kt` `handleEditorMessage`.
 - **A new note action in the menus** [`NOTE-ORG-04` archive]: rule in `Core/Notes/NotesBoard.cs` (via `EditAsync` so it is queued for sync) → `App/Notes/NotesViewModel.cs` wrapper → menu item in `App/Notes/NotesView.xaml.cs` → `NotesTests`.
 - **A new synced kind** [`note_folder`]: backend (schema in `contract/schemas`, OpenAPI paths, `internal/tasks` kind, migration) → `Core/Cloud/CloudContracts.cs` `CloudKinds` → `CloudSyncEngine` (apply, patch, push order, bootstrap stage) → store support in `SqliteTaskStore` → Android `EntityType`, `WireMapper`, `SyncEngine` → tests on all three.
 - **A todo.db schema change** [`(5, "ALTER TABLE sync_issues …")`]: append to `SqliteTaskStore.Migrations`, bump `SchemaVersion` (a pre-migration backup is automatic) → extend `NotesTests.Migration_from_schema_3_keeps_tasks_and_adds_notes` or add a migration test.

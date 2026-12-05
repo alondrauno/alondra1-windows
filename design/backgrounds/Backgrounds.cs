@@ -6,9 +6,9 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 
-// Generates Alondra1's built-in backgrounds. All images are original, procedurally drawn artwork made for Alondra1;
+// Generates Hey Genda's built-in backgrounds. All images are original, procedurally drawn artwork made for Hey Genda;
 // they contain no third-party content. Run design/backgrounds/generate.ps1 to rebuild them.
-public static class Alondra1Backgrounds
+public static class HeyGendaBackgrounds
 {
     const int W = 1920, H = 1200;
 

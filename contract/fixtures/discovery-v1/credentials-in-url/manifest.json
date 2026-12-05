@@ -7,7 +7,7 @@
   "endpoints": [
     {
       "id": "api",
-      "url": "https://user:pass@api.alondra1.com",
+      "url": "https://user:pass@api.heygenda.com",
       "region": "eu1",
       "priority": 20,
       "enabled": true,
@@ -18,7 +18,7 @@
     },
     {
       "id": "eu1",
-      "url": "https://eu1-api.alondra1.com",
+      "url": "https://eu1-api.heygenda.com",
       "region": "eu1",
       "priority": 10,
       "enabled": true,

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alondra1.com/schemas/calendar-v1.schema.json",
-  "title": "Alondra1 calendar event (v1)",
-  "description": "A local Alondra1 event (not a provider calendar). Timed events carry UTC instants with offset plus the IANA zone they were created in; all-day events carry calendar dates only (end inclusive) and never shift across zones. Private to its owner within a space.",
+  "$id": "https://heygenda.com/schemas/calendar-v1.schema.json",
+  "title": "Hey Genda calendar event (v1)",
+  "description": "A local Hey Genda event (not a provider calendar). Timed events carry UTC instants with offset plus the IANA zone they were created in; all-day events carry calendar dates only (end inclusive) and never shift across zones. Private to its owner within a space.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "allDay", "timeZone"],

@@ -3,14 +3,14 @@
   Reader check in the real WebView2: renders the mail fixtures M01-M12 and checks what each page did.
 
 .DESCRIPTION
-  For every fixture, Alondra1 runs in demo mode with --open-eml, which shows the message through the normal reader
+  For every fixture, Hey Genda runs in demo mode with --open-eml, which shows the message through the normal reader
   pipeline and logs: whether HTML was used, blocked remote images, remote requests made, requests and navigations
   blocked, attachments listed, and whether any script changed the page title. Snapshots go to
   artifacts\reader-check\<time>\. The check fails when a script ran, when a remote request was made while images
   were blocked, or when an expected result is missing.
 
 .PARAMETER Exe
-  The Alondra1.exe to test (default: the Debug build; the reinstall check passes the installed copy).
+  The HeyGenda.exe to test (default: the Debug build; the reinstall check passes the installed copy).
 #>
 param([string]$Exe, [string]$Only)
 
@@ -19,11 +19,11 @@ $windows = Split-Path -Parent $PSScriptRoot
 # Debug builds need the .NET 10 runtime; use the per-user install when there is one.
 $localDotnet = Join-Path $env:LOCALAPPDATA "dotnet"
 if (Test-Path (Join-Path $localDotnet "dotnet.exe")) { $env:DOTNET_ROOT = $localDotnet }
-if (-not $Exe) { $Exe = Get-ChildItem (Join-Path $windows "src\Alondra1.App\bin\Debug") -Recurse -Filter Alondra1.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
-$fixtures = Join-Path $windows "tests\Alondra1.Tests\Fixtures\Mail"
+if (-not $Exe) { $Exe = Get-ChildItem (Join-Path $windows "src\HeyGenda.App\bin\Debug") -Recurse -Filter HeyGenda.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
+$fixtures = Join-Path $windows "tests\HeyGenda.Tests\Fixtures\Mail"
 $out = Join-Path $windows ("artifacts\reader-check\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force $out | Out-Null
-$fixtureHome = Join-Path $env:TEMP "alondra1-fixtures"
+$fixtureHome = Join-Path $env:TEMP "heygenda-fixtures"
 
 # name, extra arguments, expectations (key = expected value in the log line)
 $cases = @(

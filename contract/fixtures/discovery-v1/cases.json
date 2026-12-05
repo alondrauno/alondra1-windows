@@ -435,6 +435,6 @@
     }
   ],
   "format": "alondra1.discovery/v1 fixture cases",
-  "generated_by": "alondra1-infra: go run ./cmd/discovery fixtures -out tests/fixtures",
+  "generated_by": "heygenda-infra: go run ./cmd/discovery fixtures -out tests/fixtures",
   "trust": "trust.json"
 }

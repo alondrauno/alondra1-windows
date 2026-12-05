@@ -1,9 +1,9 @@
 {
   "$comment": "UI quality gate of the Windows app (AL1-SPEC-0014 §10; tools/quality_gate.py). Prerequisites: .NET 10 SDK (DOTNET_ROLL_FORWARD=Major on a machine with only a newer runtime), Python 3. CI (jobs build-and-test and ui-gate) runs the same checks on the exact commit.",
-  "repository": "alondra1-windows",
+  "repository": "heygenda-windows",
   "designVersionFile": "design/DESIGN_SYSTEM_VERSION",
-  "uiPaths": ["src/Alondra1.App/", "src/Alondra1.Core/Layout/", "design/", "tools/", "tests/ui-baselines/", "tests/ui-dataset.json",
-              "tests/Alondra1.Tests/UiDesignTests.cs", "tests/Alondra1.Tests/LegibilityTests.cs", "Directory.Build.props", "ui-gate.json"],
+  "uiPaths": ["src/HeyGenda.App/", "src/HeyGenda.Core/Layout/", "design/", "tools/", "tests/ui-baselines/", "tests/ui-dataset.json",
+              "tests/HeyGenda.Tests/UiDesignTests.cs", "tests/HeyGenda.Tests/LegibilityTests.cs", "Directory.Build.props", "ui-gate.json"],
   "configFiles": ["tools/design_lint.py", "tools/ui_gate.py", "design/token-map.json", "tests/ui-dataset.json"],
   "configGlobs": ["tools/test_*.py"],
   "versions": {"dotnet": ["dotnet", "--version"]},
@@ -11,8 +11,8 @@
     {"name": "gate tool tests", "command": ["python", "-I", "tools/test_quality_gate.py"]},
     {"name": "design lint and picture reader fixtures", "command": ["python", "-I", "tools/test_design_lint.py"]},
     {"name": "design tokens, literals and contrast", "command": ["python", "-I", "tools/design_lint.py"]},
-    {"name": "build", "command": ["dotnet", "build", "Alondra1.slnx", "-c", "Release", "-v", "q", "-nologo"], "stopOnFailure": true},
-    {"name": "unit, contract and UI design tests", "command": ["dotnet", "test", "Alondra1.slnx", "-c", "Release", "--no-build", "-v", "q", "-nologo"]},
+    {"name": "build", "command": ["dotnet", "build", "HeyGenda.slnx", "-c", "Release", "-v", "q", "-nologo"], "stopOnFailure": true},
+    {"name": "unit, contract and UI design tests", "command": ["dotnet", "test", "HeyGenda.slnx", "-c", "Release", "--no-build", "-v", "q", "-nologo"]},
     {"name": "screens: 7 screens x 2 themes x 3 window sizes (geometry, accessibility)", "command": ["python", "-I", "tools/ui_gate.py"]}
   ],
   "ciOnly": [{"name": "visual comparison", "where": "CI job ui-gate (A1_VISUAL=1 on windows-latest; baselines in tests/ui-baselines)"}]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://alondra1.local/schemas/todo-v1.schema.json",
-  "title": "Alondra1 to-do document, version 1",
-  "description": "The task model of Alondra1 1.3.0 exactly as Alondra1.Core.Tasks.TodoTransfer serializes it: camelCase names, enums as strings, null values omitted. Source of truth: apps/windows/src/Alondra1.Core/Tasks/TodoModels.cs. Alondra1.Tests.ContractSchemaTests fails when the C# model and this schema disagree. Date-only, local wall-clock, and UTC values are distinct formats and must not be converted into each other.",
+  "$id": "https://heygenda.local/schemas/todo-v1.schema.json",
+  "title": "Hey Genda to-do document, version 1",
+  "description": "The task model of Hey Genda 1.3.0 exactly as HeyGenda.Core.Tasks.TodoTransfer serializes it: camelCase names, enums as strings, null values omitted. Source of truth: apps/windows/src/HeyGenda.Core/Tasks/TodoModels.cs. HeyGenda.Tests.ContractSchemaTests fails when the C# model and this schema disagree. Date-only, local wall-clock, and UTC values are distinct formats and must not be converted into each other.",
   "type": "object",
   "required": ["format", "version"],
   "additionalProperties": false,

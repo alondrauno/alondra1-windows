@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HeyGenda.App/HeyGenda.App.csproj" />
+    <Project Path="src/HeyGenda.Core/HeyGenda.Core.csproj" />
+    <Project Path="src/HeyGenda.Mail/HeyGenda.Mail.csproj" />
+    <Project Path="src/HeyGenda.Persistence/HeyGenda.Persistence.csproj" />
+    <Project Path="src/HeyGenda.Providers/HeyGenda.Providers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HeyGenda.Tests/HeyGenda.Tests.csproj" />
+  </Folder>
+</Solution>

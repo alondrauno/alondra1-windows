@@ -1,4 +1,4 @@
-"""UI quality gate screens for Windows (AL1-SPEC-0014 §10-§12; alondra1-strategy quality/TEST-MATRIX.md).
+"""UI quality gate screens for Windows (AL1-SPEC-0014 §10-§12; heygenda-strategy quality/TEST-MATRIX.md).
 
 Runs the built app's own snapshot mode (--snapshot) in a throwaway --home folder per run, with the shared synthetic
 dataset imported through the app's Tasks → Import validation (--import-todo) and the clock fixed to the dataset's day
@@ -11,7 +11,7 @@ dataset imported through the app's Tasks → Import validation (--import-todo) a
 - with A1_VISUAL=1 (CI job ui-visual on the fixed windows-latest image), the 100 % pictures are compared with the
   reviewed baselines in tests/ui-baselines/ (a pixel differs when a channel moves by more than 24; at most 0.1 %).
 
-    python -I tools/ui_gate.py [path\\to\\Alondra1.exe]     # pictures and reports in artifacts/ui-gate/
+    python -I tools/ui_gate.py [path\\to\\HeyGenda.exe]     # pictures and reports in artifacts/ui-gate/
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ SCREENS = {
 
 
 def todo_document() -> dict:
-    """The dataset as an Alondra1 to-do export (the format Tasks → Import reads), with fixed ids and times."""
+    """The dataset as an Hey Genda to-do export (the format Tasks → Import reads), with fixed ids and times."""
     data = json.loads(DATASET.read_text(encoding="utf-8"))
     counter = iter(range(1, 10_000))
     start = dt.datetime(2026, 11, 30, 8, 0, tzinfo=dt.timezone.utc)
@@ -67,7 +67,7 @@ def todo_document() -> dict:
         return (start + dt.timedelta(seconds=next(counter))).isoformat().replace("+00:00", "Z")
 
     def ident() -> str:
-        return uuid.uuid5(uuid.NAMESPACE_URL, f"alondra1-ui-gate/{next(counter)}").hex
+        return uuid.uuid5(uuid.NAMESPACE_URL, f"heygenda-ui-gate/{next(counter)}").hex
 
     def day(n: int) -> str:
         return (TODAY + dt.timedelta(days=n)).isoformat()
@@ -162,9 +162,9 @@ def visual_problem(actual: Path, baseline: Path) -> str | None:
 def find_exe(argv: list[str]) -> Path:
     if argv:
         return Path(argv[0]).resolve()
-    found = sorted((ROOT / "src" / "Alondra1.App" / "bin").rglob("Alondra1.exe"), key=lambda p: p.stat().st_mtime, reverse=True)
+    found = sorted((ROOT / "src" / "HeyGenda.App" / "bin").rglob("HeyGenda.exe"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not found:
-        raise SystemExit("no Alondra1.exe: build first (dotnet build Alondra1.slnx -c Release)")
+        raise SystemExit("no HeyGenda.exe: build first (dotnet build HeyGenda.slnx -c Release)")
     return found[0]
 
 
@@ -173,7 +173,7 @@ def main(argv: list[str]) -> int:
     visual = os.environ.get("A1_VISUAL") == "1"
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="alondra1-ui-gate-"))
+    work = Path(tempfile.mkdtemp(prefix="heygenda-ui-gate-"))
     doc = work / "dataset.atodo.json"
     doc.write_text(json.dumps(todo_document(), indent=2), encoding="utf-8")
     problems, runs = [], 0

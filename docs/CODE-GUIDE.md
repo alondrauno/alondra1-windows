@@ -1,43 +1,43 @@
 # Code guide
 
-<img src="images/alondra1-logo-64.png" alt="" width="48" align="right">
+<img src="images/heygenda-logo-64.png" alt="" width="48" align="right">
 
 This guide is a reference to the source tree: what each file does, where to make common changes, the command-line switches, and the tests. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the overall design. To find the code behind a user-visible behavior, start from [FEATURE-MAP.md](FEATURE-MAP.md).
 
 ## Getting started
 
 ```powershell
-dotnet build Alondra1.slnx
-dotnet test Alondra1.slnx
-dotnet run --project src/Alondra1.App -- --demo
+dotnet build HeyGenda.slnx
+dotnet test HeyGenda.slnx
+dotnet run --project src/HeyGenda.App -- --demo
 ```
 
-- **SDK:** .NET 10. If it is installed only under `%LOCALAPPDATA%\dotnet` and is not on `PATH`, set `DOTNET_ROOT` to that folder before starting a built `Alondra1.exe`.
-- **Demo mode:** `--demo` uses labeled sample data in a temporary folder. Your real `%LOCALAPPDATA%\alondra1` is never touched.
+- **SDK:** .NET 10. If it is installed only under `%LOCALAPPDATA%\dotnet` and is not on `PATH`, set `DOTNET_ROOT` to that folder before starting a built `HeyGenda.exe`.
+- **Demo mode:** `--demo` uses labeled sample data in a temporary folder. Your real `%LOCALAPPDATA%\heygenda` is never touched.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `Alondra1.slnx` | Windows solution (five source projects and the tests). Run `dotnet` commands from the repository root. |
+| `HeyGenda.slnx` | Windows solution (five source projects and the tests). Run `dotnet` commands from the repository root. |
 | `src/` | Source projects; see below. |
-| `tests/Alondra1.Tests/` | xUnit tests. |
-| `installer/` | `publish.ps1` (build plus setup), `alondra1.iss` (Inno Setup script), `branding/` (setup artwork and its generator). |
+| `tests/HeyGenda.Tests/` | xUnit tests. |
+| `installer/` | `publish.ps1` (build plus setup), `heygenda.iss` (Inno Setup script), `branding/` (setup artwork and its generator). |
 | `design/` | `backgrounds/` (generator for the built-in background pictures), `compact-mail-reference.html` (the mail layout reference). |
 | `docs/` | Documentation, `images/` (logo and banner), `screenshots/`. |
-| `artifacts/` | Build output: `win-x64/` and `Alondra1-setup.exe`. Ignored by git. |
-| `contract/` | Task JSON Schema and golden fixtures, mirrored in alondra1-backend; see [contract/README.md](../contract/README.md). |
+| `artifacts/` | Build output: `win-x64/` and `HeyGenda-setup.exe`. Ignored by git. |
+| `contract/` | Task JSON Schema and golden fixtures, mirrored in heygenda-backend; see [contract/README.md](../contract/README.md). |
 | `scripts/` | `reinstall-local.ps1`, `check-reader.ps1`, `snapshot-matrix.ps1` ([runbook](runbooks/windows-reinstall-check.md)). |
 
-The cloud API, the OpenAPI contract, and the Docker Compose runtime are in [alondra1-backend](https://github.com/alondrauno/alondra1-backend).
+The cloud API, the OpenAPI contract, and the Docker Compose runtime are in [heygenda-backend](https://github.com/alondrauno/heygenda-backend).
 
-## Alondra1.Core
+## HeyGenda.Core
 
 Plain .NET with no I/O. Everything here can be unit-tested directly.
 
 | File | Contents |
 | --- | --- |
-| `Cloud/CloudApi.cs` | HTTPS client for the Alondra1 API: bearer auth, one token refresh at a time, `X-Request-ID`, typed `CloudApiException` codes. |
+| `Cloud/CloudApi.cs` | HTTPS client for the Hey Genda API: bearer auth, one token refresh at a time, `X-Request-ID`, typed `CloudApiException` codes. |
 | `Cloud/CloudAccount.cs` | Email-code sign-in, spaces, entitlements, plans, devices, log out. |
 | `Cloud/CloudContracts.cs` | `CloudKinds`, `SyncState`, `SyncStatus`, `SyncIssue` (with the note conflict copy), `ICloudSyncStore`. |
 | `Cloud/CloudSyncEngine.cs` | Cloud Sync: enable and merge, outbox push in batches, pull, bootstrap, conflicts (`KeepBothAsync`), note pictures. |
@@ -46,7 +46,7 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 | `Cloud/Discovery/DiscoveryManifest.cs` | Verification of the signed discovery manifest: the shared rules and error codes. |
 | `Cloud/Discovery/DiscoveryClient.cs` | Primary, mirror, verified cache, bundled list; no redirects, conditional GET. |
 | `Cloud/Discovery/EndpointFailoverHandler.cs` | `EndpointSelector` and the HTTP handler that fails over safely between endpoints. |
-| `BuildEnvironment.cs` | dev or prod, fixed at compile time (`-p:Alondra1Environment=dev`): data folder, endpoints, trusted keys, badge. |
+| `BuildEnvironment.cs` | dev or prod, fixed at compile time (`-p:HeyGendaEnvironment=dev`): data folder, endpoints, trusted keys, badge. |
 | `Html/MailHtml.cs` | Builds the reader document: sanitized HTML, CSP, remote-image policy, plain-text rendering with links. |
 | `Mail/ReaderPolicy.cs`, `Mail/MessageCount.cs`, `Mail/SpecialFolders.cs` | When remote images load; the message-count text; special-folder detection. |
 | `Notes/NotesModels.cs` | `Note`, `NoteLink`, `NoteFolder`, `NoteSummary`, `NoteAsset`, `INoteStore`, `NoteChangeSet`. |
@@ -71,14 +71,14 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 | `Tasks/NaturalDateParser.cs` | Offline parser for quick add ("Call Sam tomorrow 3pm", "every month on the 1st"). |
 | `Tasks/TodoTransfer.cs` | JSON export and import (`alondra1-todo` format, validated and with ids remapped), CSV, and iCalendar (`VTODO`). |
 
-## Alondra1.Mail
+## HeyGenda.Mail
 
 | File | Contents |
 | --- | --- |
 | `MailKitGateway.cs` | `IMailGateway` over MailKit. Covers IMAP and POP3 probing and fetch (checkpointed by UID or UIDL), bodies converted to text, attachment streaming with progress, flag and move commands, IDLE, and SMTP send with classified failures. |
 | `MimeBody.cs`, `MimeHeaders.cs` | Picks the HTML and text bodies, embeds `cid:` pictures, lists attachments; header decoding. |
 
-## Alondra1.Persistence
+## HeyGenda.Persistence
 
 | File | Contents |
 | --- | --- |
@@ -90,14 +90,14 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 | `AttachmentFiles.cs` | Mail attachment files under `files\`. |
 | `TaskFileStore.cs` | Task attachments under `task-files\<task id>\`. Checks every path and removes orphaned files at startup. |
 
-## Alondra1.Providers
+## HeyGenda.Providers
 
 | File | Contents |
 | --- | --- |
 | `OAuthService.cs` | MSAL (Microsoft) and Google sign-in, separate token sets for mail protocols and for Graph or Google APIs, and refresh (`ITokenRefresher`). |
 | `OrganizerGateway.cs` | `IOrganizerGateway` for Microsoft Graph and Google Calendar, Tasks, People, and Drive app data. |
 
-## Alondra1.App
+## HeyGenda.App
 
 | File | Contents |
 | --- | --- |
@@ -115,7 +115,7 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 | `Notes/NotesSamples.cs` | Sample notes for demo mode, and the sample conflict for `--dialog=conflict`. |
 | `ThemeService.cs` | Applies Light or Dark tokens and custom colors, and makes panels translucent when a background is on. |
 | `Converters.cs` | Value converters used by the XAML. |
-| `Controls/Alondra1Icon.cs` | The icon element (`Kind`, `IconSize`). |
+| `Controls/HeyGendaIcon.cs` | The icon element (`Kind`, `IconSize`). |
 | `Controls/MailColumns.cs` | The one column layout shared by the mail column header and message rows (`ui:MailColumns.Apply`). |
 | `Shell/MailDockPanel.cs` | The panel that hosts the folders, list, and reader, using `LayoutArranger`. |
 | `Shell/BackgroundService.cs` | Loads, processes, imports, and deletes background pictures. |
@@ -134,7 +134,7 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 | `Themes/Light.xaml`, `Dark.xaml` | Color tokens. Both files must define the same keys. |
 | `Themes/Controls.xaml` | Size, radius, and font tokens and every control style. |
 | `Themes/Icons.xaml` | Icon path data (24 × 24). |
-| `Assets/` | `alondra1.ico`, `logo-64.png`, `Backgrounds/*.jpg`, `NotesEditor/` (the editor bundle, built in alondra1-backend `contract/notes-editor`; do not edit here). |
+| `Assets/` | `heygenda.ico`, `logo-64.png`, `Backgrounds/*.jpg`, `NotesEditor/` (the editor bundle, built in heygenda-backend `contract/notes-editor`; do not edit here). |
 
 ## Common changes
 
@@ -153,7 +153,7 @@ Plain .NET with no I/O. Everything here can be unit-tested directly.
 ### Add an icon
 
 1. Add a `Geometry` with the icon name to `Themes/Icons.xaml`. Draw it on a 24 × 24 grid as a stroke, not a fill.
-2. Use it with `<ui:Alondra1Icon Kind="Name" IconSize="16"/>` inside a button that has `AutomationProperties.Name` and a tooltip.
+2. Use it with `<ui:HeyGendaIcon Kind="Name" IconSize="16"/>` inside a button that has `AutomationProperties.Name` and a tooltip.
 
 ### Change the task schema
 
@@ -185,7 +185,7 @@ Put decisions in a policy in `Sync/MailPolicies.cs` (pure and testable). Keep `M
 | Switch | Effect |
 | --- | --- |
 | `--demo` | Labeled sample data in a temporary data folder. No provider is contacted. |
-| `--home=<folder>` | Use another data folder instead of `%LOCALAPPDATA%\alondra1`. |
+| `--home=<folder>` | Use another data folder instead of `%LOCALAPPDATA%\heygenda`. |
 | `--perf` | Seed 10,000 local messages and write timings to `perf.txt`. |
 | `--theme=light\|dark` | Force a theme (demo only). |
 | `--sync` | Sync every account once at start-up, as F5 does (diagnostics; combine with `--snapshot`). |
@@ -197,14 +197,14 @@ Put decisions in a policy in `Sync/MailPolicies.cs` (pure and testable). Keep `M
 | `--dialog=<name>` | Open `compose`, `settings`, `background`, `mail`, `account`, `welcome`, `list`, `alert`, or `conflict` (a sample note conflict) and capture it. |
 | `--exit` | Close after the snapshot. |
 
-Example: `Alondra1.exe --demo --open=To-do --theme=dark --snapshot=todo.png --exit`.
+Example: `HeyGenda.exe --demo --open=To-do --theme=dark --snapshot=todo.png --exit`.
 
 ## Tests
 
-`dotnet test Alondra1.slnx` runs 141 tests. Six are opt-in and skipped by default:
+`dotnet test HeyGenda.slnx` runs 141 tests. Six are opt-in and skipped by default:
 
-- the 10 GB mailbox test runs when `ALONDRA1_SCALE_TEST_ROOT` names a scratch folder;
-- `LiveMailTests` (5) run against two real mailboxes when `ALONDRA1_LIVE_MAIL_FILE` names a local, git-ignored file with `USER1`, `PASSWORD1`, `USER2`, `PASSWORD2`, `IMAP`, `POP3`, and `SMTP` (`host:port`) lines. They probe all three protocols, send from account 1 to account 2, sync over POP3 and IMAP in Online and Personal mode, save a draft, delete to Trash, and check that a port/security mismatch fails at once with its fix. Credentials are read at run time and never written.
+- the 10 GB mailbox test runs when `HEYGENDA_SCALE_TEST_ROOT` names a scratch folder;
+- `LiveMailTests` (5) run against two real mailboxes when `HEYGENDA_LIVE_MAIL_FILE` names a local, git-ignored file with `USER1`, `PASSWORD1`, `USER2`, `PASSWORD2`, `IMAP`, `POP3`, and `SMTP` (`host:port`) lines. They probe all three protocols, send from account 1 to account 2, sync over POP3 and IMAP in Online and Personal mode, save a draft, delete to Trash, and check that a port/security mismatch fails at once with its fix. Credentials are read at run time and never written.
 
 | File | Covers |
 | --- | --- |
@@ -213,4 +213,4 @@ Example: `Alondra1.exe --demo --open=To-do --theme=dark --snapshot=todo.png --ex
 | `TodoTests.cs` | Task engine, recurrence, DST reminders, natural-language dates, smart views, calendar, persistence and migration, backup and restore, import and export, attachments, 10,000 tasks, and a check that task code uses no network APIs. |
 | `UiDesignTests.cs` | Two-row shell, header and toolbar heights, shared control styles, matching palettes, WCAG contrast, icon validity, background defaults and checks, themed dialogs, no network addresses in app markup. |
 
-Tests use temporary folders (`Directory.CreateTempSubdirectory("alondra1-…")`) and a fixed clock where time matters. They never touch the real data folder or the network.
+Tests use temporary folders (`Directory.CreateTempSubdirectory("heygenda-…")`) and a fixed clock where time matters. They never touch the real data folder or the network.

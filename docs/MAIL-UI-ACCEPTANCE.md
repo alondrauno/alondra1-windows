@@ -1,7 +1,7 @@
 # Mail UI, multiple accounts and global search: dev acceptance record
 
-Spec: `.import/ALONDRA1_MAIL_UI_MULTI_ACCOUNT_GLOBAL_SEARCH_SPEC.md` (Dev only; no UAT, no production deployment).
-Repository: `alondra1-windows`, branch `main`. Record written 2026-11-27.
+Spec: `.import/HEYGENDA_MAIL_UI_MULTI_ACCOUNT_GLOBAL_SEARCH_SPEC.md` (Dev only; no UAT, no production deployment).
+Repository: `heygenda-windows`, branch `main`. Record written 2026-11-27.
 
 ## 1. What was run
 
@@ -9,7 +9,7 @@ Repository: `alondra1-windows`, branch `main`. Record written 2026-11-27.
 |---|---|
 | Build | .NET 10 SDK, Debug, `main` at the commit that adds this file |
 | Automated tests | `dotnet test`: **418 passed, 0 failed, 8 skipped** (skipped: live mail/cloud tests that need real accounts, the 10 GB mailbox test, and the opt-in §10 benchmark below, run separately) |
-| §10 benchmark | `ALONDRA1_MAIL_UI_BENCH=1 dotnet test --filter Budgets_with_ten_and_fifteen_accounts_and_100k_headers`: **passed** |
+| §10 benchmark | `HEYGENDA_MAIL_UI_BENCH=1 dotnet test --filter Budgets_with_ten_and_fifteen_accounts_and_100k_headers`: **passed** |
 | Screenshots | `docs/screenshots/mail-ui/` (16 images, demo data and synthetic accounts only) |
 | Fixtures | Synthetic only: `SampleCatalog` (2 accounts, or `--demo-accounts=N` up to 15), `MailUiScaleTests.SeedAsync` (up to 15 accounts, 100,000 headers). No real credentials or mailboxes. |
 

@@ -3,12 +3,12 @@
     {
       "environment": "dev",
       "key_id": "test-dev-1",
-      "public_key": "wveBhOofd4tjlf4st+KRacDB33sEcH+LfNcBiYH94cA="
+      "public_key": "vjMa8wxD73ErqqfZ27h03i4IjNoQo9wCzVgnGIeKk9s="
     },
     {
       "environment": "prod",
       "key_id": "test-prod-1",
-      "public_key": "c2apCcZKnt36d0RJkf2nuy3UvOFfR9H+RUZsqwcbIns="
+      "public_key": "CizH7AaaZjhfvM9oUtaSorRT9RTe1vaU3+Jdf3x7dTk="
     }
   ]
 }

@@ -1,15 +1,15 @@
-# OAuth setup for Alondra1
+# OAuth setup for Hey Genda
 
-<img src="images/alondra1-logo-64.png" alt="" width="48" align="right">
+<img src="images/heygenda-logo-64.png" alt="" width="48" align="right">
 
-Alondra1 does not ship a client secret. Enter the public client id in Settings before signing in. Tokens are stored with Windows DPAPI for the current user and are kept separate for Exchange protocol access and Microsoft Graph.
+Hey Genda does not ship a client secret. Enter the public client id in Settings before signing in. Tokens are stored with Windows DPAPI for the current user and are kept separate for Exchange protocol access and Microsoft Graph.
 
 ## Microsoft 365 / Exchange Online
 
 1. In Microsoft Entra, register an application. Supported account types: the tenants you need to sign in.
 2. Add a public client / mobile and desktop platform. Redirect URI: `http://localhost`.
 3. Do not create a client secret. Copy the Application (client) id into Settings → Microsoft client id. Leave the tenant as `common` unless you must pin a directory.
-4. Under API permissions, add delegated Microsoft Graph permissions only for the features you turn on in Alondra1:
+4. Under API permissions, add delegated Microsoft Graph permissions only for the features you turn on in Hey Genda:
    - Mail sign-in uses Exchange delegated scopes, not Graph: `IMAP.AccessAsUser.All` or `POP.AccessAsUser.All`, plus `SMTP.Send`, and `offline_access`.
    - Calendar: `Calendars.ReadWrite`
    - To-do: `Tasks.ReadWrite`
@@ -20,7 +20,7 @@ Alondra1 does not ship a client secret. Enter the public client id in Settings b
 
 ## Gmail / Google Workspace
 
-1. In Google Cloud, create an OAuth client of type Desktop. Copy the client id into Settings. Do not put the client secret in Alondra1 or in an exported configuration.
+1. In Google Cloud, create an OAuth client of type Desktop. Copy the client id into Settings. Do not put the client secret in Hey Genda or in an exported configuration.
 2. Enable the Gmail API, and the Calendar, Tasks, People, and Drive APIs for the features you turn on.
 3. Add yourself as a test user while the app is unverified. The Gmail scope `https://mail.google.com/` is restricted; distribution needs Google's verification review.
 4. IMAP uses `imap.gmail.com:993`. POP uses `pop.gmail.com:995` and must be enabled in Gmail settings. SMTP uses `smtp.gmail.com:587` with required STARTTLS.

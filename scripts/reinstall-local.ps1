@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Milestone completion check: uninstall Alondra1, install a fresh build, import the test setup, and check it.
+  Milestone completion check: uninstall Hey Genda, install a fresh build, import the test setup, and check it.
 
 .DESCRIPTION
   Runs the steps in the client spec (section 8.2) and stops at the first failure:
-    1. close the app            2. back up %LOCALAPPDATA%\alondra1 (the last 3 backups are kept)
+    1. close the app            2. back up %LOCALAPPDATA%\heygenda (the last 3 backups are kept)
     3. uninstall, then delete the data folder (skipped with -KeepData)
     4. build the installer      5. install silently and check the install
     6. regenerate and import the test configuration and passwords (skipped with -KeepData)
@@ -25,12 +25,12 @@ param(
 $ErrorActionPreference = "Stop"
 $windows = Split-Path -Parent $PSScriptRoot
 $repo = $windows
-if (-not $TestConfig) { $TestConfig = Join-Path $repo ".import\alondra1-test-config.json" }
+if (-not $TestConfig) { $TestConfig = Join-Path $repo ".import\heygenda-test-config.json" }
 if (-not $PasswordFile) { $PasswordFile = Join-Path $repo ".test" }
 
-$data = Join-Path $env:LOCALAPPDATA "alondra1"
-$defaultProgramDir = Join-Path $env:LOCALAPPDATA "Programs\Alondra1"
-$shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Alondra1.lnk"
+$data = Join-Path $env:LOCALAPPDATA "heygenda"
+$defaultProgramDir = Join-Path $env:LOCALAPPDATA "Programs\Hey Genda"
+$shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\HeyGenda.lnk"
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F4C2A91-6B1E-4D77-9C3A-1E5B7A0D4F22}_is1"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $out = Join-Path $windows "artifacts\reinstall\$stamp"
@@ -43,7 +43,7 @@ function Get-InstallDir {
     if ($entry) { return $entry."Inno Setup: App Path" }
     return $null
 }
-$exe = Join-Path $defaultProgramDir "Alondra1.exe"
+$exe = Join-Path $defaultProgramDir "HeyGenda.exe"
 
 function Note([string]$text) {
     $line = "$(Get-Date -Format 'HH:mm:ss') $text"
@@ -60,7 +60,7 @@ function Invoke-App([string[]]$arguments, [int]$timeoutSeconds = 300) {
     $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
     if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
         $process.Kill()
-        Fail "Alondra1 $($arguments -join ' ') did not finish in $timeoutSeconds s"
+        Fail "Hey Genda $($arguments -join ' ') did not finish in $timeoutSeconds s"
     }
     return $process.ExitCode
 }
@@ -99,10 +99,10 @@ function New-TestConfig([string]$source, [string]$target) {
     return $accounts.Count
 }
 
-Note "Alondra1 reinstall check ($(if ($KeepData) { 'upgrade, data kept' } else { 'clean install' }))"
+Note "Hey Genda reinstall check ($(if ($KeepData) { 'upgrade, data kept' } else { 'clean install' }))"
 
 # 1. Close the app.
-Get-Process Alondra1 -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process HeyGenda -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 Note "1. app closed"
 
@@ -110,7 +110,7 @@ Note "1. app closed"
 if (Test-Path $data) {
     $backup = "$data-backup-$stamp"
     Copy-Item -LiteralPath $data -Destination $backup -Recurse
-    Get-ChildItem (Split-Path $data) -Directory -Filter "alondra1-backup-*" | Sort-Object Name -Descending | Select-Object -Skip 3 |
+    Get-ChildItem (Split-Path $data) -Directory -Filter "heygenda-backup-*" | Sort-Object Name -Descending | Select-Object -Skip 3 |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
     Note "2. data backed up to $backup"
 } else {
@@ -122,12 +122,12 @@ $installed = Get-InstallDir
 if ($installed -and (Test-Path (Join-Path $installed "unins000.exe"))) {
     $p = Start-Process -FilePath (Join-Path $installed "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
     # The uninstaller copies itself to a temporary folder and finishes there; wait for its files to go.
-    $installedExe = Join-Path $installed "Alondra1.exe"
+    $installedExe = Join-Path $installed "HeyGenda.exe"
     for ($i = 0; $i -lt 60 -and ((Test-Path $installedExe) -or (Test-Path $uninstallKey)); $i++) { Start-Sleep -Milliseconds 500 }
     if (Test-Path $installedExe) { Fail "uninstall left $installedExe" }
     if (Test-Path $shortcut) { Fail "uninstall left the Start menu shortcut" }
     if (Test-Path $uninstallKey) { Fail "uninstall left the Settings > Apps entry" }
-    # Files from releases before the rename (for example Alondra.exe) are not in the current uninstall log.
+    # Files from releases before the rename (for example HeyGenda.exe) are not in the current uninstall log.
     if (Test-Path $installed) {
         Remove-Item -LiteralPath $installed -Recurse -Force
         Note "3. removed leftover files in $installed"
@@ -149,7 +149,7 @@ if (Test-Path (Join-Path $localDotnet "dotnet.exe")) {
 }
 & (Join-Path $windows "installer\publish.ps1")
 if ($LASTEXITCODE -ne 0) { Fail "publish.ps1 failed ($LASTEXITCODE)" }
-$setup = Join-Path $windows "artifacts\Alondra1-setup.exe"
+$setup = Join-Path $windows "artifacts\HeyGenda-setup.exe"
 if (-not (Test-Path $setup)) { Fail "no installer at $setup" }
 Note "4. installer built: $((Get-Item $setup).Length / 1MB -as [int]) MB"
 
@@ -158,13 +158,13 @@ $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBO
 if ($p.ExitCode -ne 0) { Fail "setup exited with $($p.ExitCode)" }
 $installed = Get-InstallDir
 if (-not $installed) { Fail "setup did not register in Settings > Apps" }
-$exe = Join-Path $installed "Alondra1.exe"
+$exe = Join-Path $installed "HeyGenda.exe"
 if (-not (Test-Path $exe)) { Fail "setup did not install $exe" }
 if (-not $KeepData -and $installed.TrimEnd("\") -ne $defaultProgramDir) { Fail "a clean install went to $installed instead of $defaultProgramDir" }
 if (-not (Test-Path $shortcut)) { Fail "setup did not create the Start menu shortcut" }
 if (-not (Test-Path $uninstallKey)) { Fail "setup did not register in Settings > Apps" }
 $version = (Get-Item $exe).VersionInfo.ProductVersion
-$expected = ([xml](Get-Content (Join-Path $windows "src\Alondra1.App\Alondra1.App.csproj"))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$expected = ([xml](Get-Content (Join-Path $windows "src\HeyGenda.App\HeyGenda.App.csproj"))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (-not $version.StartsWith($expected)) { Fail "installed version $version does not match the build ($expected)" }
 Note "5. installed $version"
 

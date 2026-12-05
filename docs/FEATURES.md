@@ -1,8 +1,8 @@
 # Features
 
-<img src="images/alondra1-logo-64.png" alt="" width="48" align="right">
+<img src="images/heygenda-logo-64.png" alt="" width="48" align="right">
 
-What Alondra1 does today, by workspace. Each workspace has a keyboard shortcut (Ctrl+1 … Ctrl+6). Items marked *Not yet* are known gaps, not hidden features. [FEATURE-MAP.md](FEATURE-MAP.md) lists every atomic feature with its code, tests and status, for planning new work.
+What Hey Genda does today, by workspace. Each workspace has a keyboard shortcut (Ctrl+1 … Ctrl+6). Items marked *Not yet* are known gaps, not hidden features. [FEATURE-MAP.md](FEATURE-MAP.md) lists every atomic feature with its code, tests and status, for planning new work.
 
 | Mail | To-do |
 | --- | --- |
@@ -30,7 +30,7 @@ What Alondra1 does today, by workspace. Each workspace has a keyboard shortcut (
 - A compact list with unread marks and an attachment indicator, plus a reading pane showing sender, account, and time.
 - A message count that always matches the list ("24 messages", "5 of 24 messages" while searching) and an explanation when the list is empty (no search results, offline, sync failed).
 - Messages open in their **HTML** version (layout, colors, tables, buttons, pictures) when they have one, with an **HTML | Plain text** switch above the message and a default in Settings → Mail. Plain text is shown with clickable links.
-- Pictures inside a message show offline. **Remote images** are blocked until you choose *Load images* or *Always load from this sender* (or set *Always load* in Settings → Mail); obvious tracking pixels stay blocked. Alondra1 has no image proxy, so loading remote images reveals your internet address to the image host.
+- Pictures inside a message show offline. **Remote images** are blocked until you choose *Load images* or *Always load from this sender* (or set *Always load* in Settings → Mail); obvious tracking pixels stay blocked. Hey Genda has no image proxy, so loading remote images reveals your internet address to the image host.
 - HTML is cleaned with an allow-list and shown in an isolated WebView2 with scripts, forms, frames, downloads, and navigation turned off; links open in your browser or mail app.
 - Attachments are listed with name, type, and size, with **Open** and **Save**. Files that can run programs ask before opening.
 - Search follows the selected account and folder. Personal accounts use a full-text index (tested with 10,000 messages).
@@ -57,7 +57,7 @@ What Alondra1 does today, by workspace. Each workspace has a keyboard shortcut (
 **Notes and archive**
 
 - More → **Create note from this email** (or **Create note with its pictures**) makes a note with the subject, sender, date and text, linked back to the message.
-- More → **Archive to Alondra1 Cloud** copies the message to your cloud Mail Archive (paid plan, up to 25 MB). Your mailbox is not changed. See [Alondra1 account and cloud](#alondra1-account-and-cloud-optional).
+- More → **Archive to Hey Genda Cloud** copies the message to your cloud Mail Archive (paid plan, up to 25 MB). Your mailbox is not changed. See [Hey Genda account and cloud](#heygenda-account-and-cloud-optional).
 
 **Layout**
 
@@ -81,7 +81,7 @@ What Alondra1 does today, by workspace. Each workspace has a keyboard shortcut (
 
 ## To-do (Ctrl+3)
 
-A complete task manager that works **without any account or network**. Data is stored in `%LOCALAPPDATA%\alondra1\todo.db`. [TODO.md](TODO.md) has the full checklist, file formats, and behavior.
+A complete task manager that works **without any account or network**. Data is stored in `%LOCALAPPDATA%\heygenda\todo.db`. [TODO.md](TODO.md) has the full checklist, file formats, and behavior.
 
 - **Tasks:** title, notes, steps (subtasks) with progress, importance, due date, optional time, start date, My Day, multiple reminders, repeats (daily, weekly on chosen weekdays, monthly, yearly, every N, with an end date), and attached files (copied into the data folder).
 - **Lists and groups:** emoji names, eight colors with an optional tint, collapsible groups, drag to reorder or move between groups, duplicate, and delete with undo. The default **Tasks** list cannot be deleted.
@@ -95,7 +95,7 @@ A complete task manager that works **without any account or network**. Data is s
 - **Data:** export JSON (`alondra1-todo` format), CSV, and iCalendar; import JSON with validation and new ids; back up now; automatic daily backup (7 kept); restore with a safety copy first; print the current view (Ctrl+P).
 - **Account tasks:** Microsoft To Do and Google Tasks from connected accounts, in their own sidebar section.
 
-*Not yet:* reminders while Alondra1 is closed, iCalendar import, and dragging steps to reorder them (they have up and down buttons).
+*Not yet:* reminders while Hey Genda is closed, iCalendar import, and dragging steps to reorder them (they have up and down buttons).
 
 ## Notes (Ctrl+4)
 
@@ -145,9 +145,9 @@ Local rich-text notes, stored in todo.db on this PC. No account or connection is
 
 *Not yet:* merged table cells, text wrapping around pictures, dragging folders into folders, a floating formatting bar, and automatic merging of edits inside the same paragraph.
 
-## Alondra1 account and cloud (optional)
+## Hey Genda account and cloud (optional)
 
-Alondra1 works fully without an account. **Settings → Cloud** adds, after signing in with a 6-digit code sent by email:
+Hey Genda works fully without an account. **Settings → Cloud** adds, after signing in with a 6-digit code sent by email:
 
 - **Plan and devices:** your plan and its state (active, ending, read-only), the signed-in devices, and **Manage account online**. Payment is not available yet; plans are granted on the server.
 - **Cloud Sync** (paid plans): tasks, lists, groups, notes, note folders and note pictures, shared with the Android app and other PCs. Turning it on first backs up your data and merges, so nothing is replaced or deleted. It runs every few minutes, soon after a change, and on **Sync now**; **Pause** stops it. A status button appears in the To-do toolbar. Conflicts keep both versions and are listed under **Sync issues**.
@@ -170,9 +170,9 @@ Shown as **Soon**. There is no chat feature yet.
 ## Appearance and personalization
 
 - Light, Dark, or follow Windows. Dialog title bars follow the theme too.
-- Palette derived from the Alondra1 logo. Every color can be overridden per theme (Settings → Appearance → Edit light / dark colors) and reset.
+- Palette derived from the Hey Genda logo. Every color can be overridden per theme (Settings → Appearance → Edit light / dark colors) and reset.
 - **Background pictures:** seven built-in originals, or your own PNG, JPEG, or WebP. It is copied and processed locally, with opacity, blur, desaturation, brightness, overlay, position, and fit, and a live preview. Brightness adapts to the theme so text stays readable.
-- 62 custom Alondra1 icons.
+- 62 custom Hey Genda icons.
 - Responsive layout: as the window narrows, labels turn into icons and items move into More menus. It works down to about 470 px.
 
 ![Narrow window](screenshots/narrow.png)
@@ -185,15 +185,15 @@ Shown as **Soon**. There is no chat feature yet.
   - Accounts (add, edit, switch mode, delete). Deleting an account removes its settings, saved password and sign-in, local mail copy, attachment files, and outbox from this PC after a confirmation. Mail on the server is not changed;
   - Connections (OAuth client ids, and which organizer features to enable: Calendar, To-do, Contacts, Notes);
   - Data (import or export the configuration, storage use, remove unpinned attachment files);
-  - Cloud (Alondra1 account, plan, Cloud Sync, sync issues, Mail Archive, devices).
+  - Cloud (Hey Genda account, plan, Cloud Sync, sync issues, Mail Archive, devices).
 - **Configuration import** shows a preview and lets you **Merge** or **Replace after review**. Exports contain public client ids but never passwords or tokens.
 - **Secrets** are stored with Windows DPAPI for your user account only.
 - **First launch** offers sample data, importing a configuration, or adding an account.
 - **Demo mode** (`--demo`) uses clearly labeled sample data in a temporary folder.
-- **No ads; usage statistics only if you turn them on.** Network access goes only to the mail and organizer accounts you add and to the Alondra1 cloud when you sign in or turn on usage statistics (Settings → Data: counts only, never content).
+- **No ads; usage statistics only if you turn them on.** Network access goes only to the mail and organizer accounts you add and to the Hey Genda cloud when you sign in or turn on usage statistics (Settings → Data: counts only, never content).
 
 ## Installation
 
-- `Alondra1-setup.exe` is a per-user installer with no administrator prompt. It has a branded wizard, a Start menu shortcut, an optional desktop shortcut, and an entry in Settings → Apps.
-- Installing a newer version upgrades in place. Uninstalling removes the program but keeps `%LOCALAPPDATA%\alondra1` (your settings, mail, and tasks).
+- `HeyGenda-setup.exe` is a per-user installer with no administrator prompt. It has a branded wizard, a Start menu shortcut, an optional desktop shortcut, and an entry in Settings → Apps.
+- Installing a newer version upgrades in place. Uninstalling removes the program but keeps `%LOCALAPPDATA%\heygenda` (your settings, mail, and tasks).
 - The app is self-contained: no .NET installation is needed. It runs on 64-bit Windows 10 and 11.

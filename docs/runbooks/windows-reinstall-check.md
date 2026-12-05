@@ -6,7 +6,7 @@ Every client milestone ends with this check on the developer PC. It proves that 
 
 ```powershell
 ./scripts/reinstall-local.ps1              # clean install (default)
-./scripts/reinstall-local.ps1 -KeepData    # upgrade check: keeps %LOCALAPPDATA%\alondra1 and skips the import
+./scripts/reinstall-local.ps1 -KeepData    # upgrade check: keeps %LOCALAPPDATA%\heygenda and skips the import
 ```
 
 Requirements:
@@ -16,15 +16,15 @@ Requirements:
 
 ## What it does
 
-1. Closes Alondra1.
-2. Copies `%LOCALAPPDATA%\alondra1` to `alondra1-backup-<time>` and keeps the last three copies.
+1. Closes Hey Genda.
+2. Copies `%LOCALAPPDATA%\heygenda` to `heygenda-backup-<time>` and keeps the last three copies.
 3. Uninstalls through the uninstall entry, wherever the app was installed, and checks that the files, the Start menu shortcut, and the Settings → Apps entry are gone. Then it deletes the data folder, unless `-KeepData` is given.
-4. Builds `artifacts/Alondra1-setup.exe` with `installer/publish.ps1`.
+4. Builds `artifacts/HeyGenda-setup.exe` with `installer/publish.ps1`.
 5. Installs silently. It checks the program folder, the shortcut, the Apps entry, and that the version matches the build.
-6. Regenerates `.import/alondra1-test-config.json` from `.test`. The file has the accounts only, with every other setting at the app's defaults, and no passwords. Then it runs:
-   `Alondra1.exe --import-config=<file> --import-passwords=<.test> --exit`
-7. Runs `Alondra1.exe --sync --open=Mail --snapshot=… --exit`. Both accounts must sync, and the IMAP folder map must be learned.
-8. Runs `Alondra1.exe --send-check --exit`, which sends from the first test account to the second and syncs until the message arrives. It then restarts the app to check that the chosen Mail account is kept, and takes snapshots of Mail, Calendar, To-do, Notes, and Contacts.
+6. Regenerates `.import/heygenda-test-config.json` from `.test`. The file has the accounts only, with every other setting at the app's defaults, and no passwords. Then it runs:
+   `HeyGenda.exe --import-config=<file> --import-passwords=<.test> --exit`
+7. Runs `HeyGenda.exe --sync --open=Mail --snapshot=… --exit`. Both accounts must sync, and the IMAP folder map must be learned.
+8. Runs `HeyGenda.exe --send-check --exit`, which sends from the first test account to the second and syncs until the message arrives. It then restarts the app to check that the chosen Mail account is kept, and takes snapshots of Mail, Calendar, To-do, Notes, and Contacts.
 
 The summary and the snapshots go to `artifacts/reinstall/<time>/`. The script stops at the first failure. A milestone stays open until the check passes.
 

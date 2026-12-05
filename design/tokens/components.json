@@ -45,7 +45,7 @@
       "24px"
     ],
     "stroke": 1.75,
-    "set": "Lucide-style outline (alondra1-www build.py ICONS)"
+    "set": "Lucide-style outline (heygenda-www build.py ICONS)"
   },
   "focus": {
     "outline": "2px solid color.focus",
