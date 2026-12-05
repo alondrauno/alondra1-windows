@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/dev-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null 2>&1 || gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/dev-latest -f sha="$GITHUB_SHA" >/dev/null
-          notes="Hey Genda Dev for Windows, built from $GITHUB_SHA on $(date -u +%Y-%m-%d). Development and test version: it installs separately from Hey Genda (own data folder heygenda-dev under Local AppData) and talks to the Dev environment only. The setup is not code-signed yet, so Windows SmartScreen asks before running it (More info, Run anyway). SHA-256 in HeyGenda-dev-setup.exe.sha256."
+          notes="Hey Genda Dev for Windows, built from $GITHUB_SHA on $(date -u +%Y-%m-%d). Development and test version: it installs separately from Hey Genda (own data folder alondra1-dev under Local AppData, kept from before the rename) and talks to the Dev environment only. The setup is not code-signed yet, so Windows SmartScreen asks before running it (More info, Run anyway). SHA-256 in HeyGenda-dev-setup.exe.sha256."
           if gh release view dev-latest >/dev/null 2>&1; then
             gh release edit dev-latest --prerelease --title "Hey Genda Dev (latest)" --notes "$notes"
           else

@@ -134,6 +134,13 @@
       "compatibility": "as src/HeyGenda.Providers/OAuthService.cs",
       "removal": "with that entry",
       "optional": true
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "match": "alondra1-dev(?= under Local AppData)",
+      "reason": "release notes name the retained Dev data folder",
+      "compatibility": "as src/HeyGenda.Core/BuildEnvironment.cs",
+      "removal": "with that entry"
     }
   ]
 }
