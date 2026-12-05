@@ -69,9 +69,22 @@ public partial class App : Application
         if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--clock=", StringComparison.Ordinal)) is { } clock
             && DateTimeOffset.TryParse(clock["--clock=".Length..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var moment))
             Clock = new HeyGenda.Core.Ports.FixedClock(moment);
+        // Optional modules for this run only, never saved: sample data shows everything; --features=todo|mail|notes (comma
+        // separated) sets them for snapshot runs in an explicit --home folder. A normal start uses the saved choice.
+        HeyGenda.Core.Features.FeatureState? sessionFeatures = demo ? new(true, true, HeyGenda.Core.Features.FeatureOrigin.Session) : null;
+        if (forceable && Arguments.FirstOrDefault(argument => argument.StartsWith("--features=", StringComparison.Ordinal)) is { } chosenFeatures)
+        {
+            sessionFeatures = HeyGenda.Core.Features.FeatureFile.ParseModuleList(chosenFeatures["--features=".Length..], HeyGenda.Core.Features.FeatureOrigin.Session);
+            if (sessionFeatures is null)
+            {
+                Shutdown(2);
+                return;
+            }
+        }
+
         try
         {
-            Services = await AppServices.CreateAsync(home);
+            Services = await AppServices.CreateAsync(home, sessionFeatures);
             // A crash that ended the app last time (marker): counted now with its own session and time; then this run's
             // fatal crashes leave a new marker as the process ends (analytics spec §4 app quality).
             var marker = Path.Combine(Services.Home, "crash-marker.json");

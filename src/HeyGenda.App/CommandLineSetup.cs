@@ -13,13 +13,15 @@ namespace HeyGenda.App;
 ///   --import-todo=&lt;file&gt;       adds tasks and lists from an Hey Genda to-do JSON document (the Tasks → Import format and
 ///                                validation; new identifiers, nothing existing changes). Tasks without a list go to the
 ///                                default list. Used for marketing captures in a throwaway --home folder (AL1-SPEC-0014 §9).
+///   --report-features         writes the optional modules in effect for this Windows user and where the choice came
+///                                from (setup, migration, Settings) to the log. Used by the installer package test.
 /// Results go to logs\setup.log. Passwords are never written to config.json, logs, or the console.
 /// </summary>
 public static class CommandLineSetup
 {
     public static bool Requested(string[] args) =>
         args.Any(arg => arg.StartsWith("--import-config=", StringComparison.Ordinal) || arg.StartsWith("--import-passwords=", StringComparison.Ordinal)
-            || arg.StartsWith("--import-todo=", StringComparison.Ordinal));
+            || arg.StartsWith("--import-todo=", StringComparison.Ordinal) || arg == "--report-features");
 
     /// <summary>Runs the requested steps. Returns 0 on success, 2 for an invalid configuration, 3 for a password problem, 4 for a to-do import problem.</summary>
     public static async Task<int> RunAsync(AppServices services, string[] args)
@@ -34,6 +36,8 @@ public static class CommandLineSetup
                 code = await ImportPasswordsAsync(services, passwordPath, log).ConfigureAwait(true);
             if (code == 0 && Value(args, "--import-todo=") is { } todoPath)
                 code = await ImportTodoAsync(services, todoPath, log).ConfigureAwait(true);
+            if (args.Contains("--report-features"))
+                log.Add($"features: {services.Features.State.ModuleList} (origin {services.Features.State.Origin.ToString().ToLowerInvariant()})");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ConfigFormatException)
         {

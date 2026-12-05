@@ -97,7 +97,17 @@ public sealed partial class GlobalSearchViewModel : ObservableObject
     public ObservableCollection<SearchRow> Rows { get; } = [];
 
     /// <summary>True when this reach shows the results panel instead of filtering the module in place.</summary>
-    public bool UsesPanel => SearchScopes.PanelModules(Reach, Module).Count > 0;
+    public bool UsesPanel => SearchScopes.PanelModules(Reach, Module, Available()).Count > 0;
+
+    /// <summary>The modules that are on (Todo-first desktop spec): a module that is off is never searched.</summary>
+    public Func<IReadOnlyCollection<SearchModule>> Available { get; set; } = () => SearchScopes.AllModules;
+
+    /// <summary>A module was turned on or off: results of a module that is now off leave the screen at once.</summary>
+    public void ModulesChanged()
+    {
+        Clear();
+        RaiseScope();
+    }
 
     [ObservableProperty]
     private bool _isPanelOpen;
@@ -111,7 +121,7 @@ public sealed partial class GlobalSearchViewModel : ObservableObject
     public string Placeholder => SearchScopes.Placeholder(Reach, Module);
 
     /// <summary>Mail is among the searched modules: the panel names the sources it does not search (cloud archive, servers).</summary>
-    public bool CoversMail => SearchScopes.PanelModules(Reach, Module).Contains(SearchModule.Mail);
+    public bool CoversMail => SearchScopes.PanelModules(Reach, Module, Available()).Contains(SearchModule.Mail);
 
     /// <summary>The scope chip: what this search covers, always visible next to the box.</summary>
     public string ScopeLabel => Reach switch
@@ -123,7 +133,7 @@ public sealed partial class GlobalSearchViewModel : ObservableObject
 
     public string ScopeToolTip => Reach switch
     {
-        SearchReach.All => "Searching Mail, Calendar, To-do, Notes and Contacts on this PC. Choose to search only this module.",
+        SearchReach.All => $"Searching {SearchScopes.Names(Available())} on this PC. Choose to search only this module.",
         SearchReach.AllMail => "Searching mail in every account and folder kept on this PC.",
         _ => Module == SearchModule.Mail ? $"Searching {_mailScopeLabel()}. Choose to search all mail or all of Hey Genda." : $"Searching {SearchScopes.ModuleName(Module)}. Choose to search all of Hey Genda.",
     };
@@ -208,7 +218,7 @@ public sealed partial class GlobalSearchViewModel : ObservableObject
     public async Task RunAsync()
     {
         var query = Query.Trim();
-        var modules = SearchScopes.PanelModules(Reach, Module);
+        var modules = SearchScopes.PanelModules(Reach, Module, Available());
         if (query.Length == 0 || modules.Count == 0)
         {
             Clear();

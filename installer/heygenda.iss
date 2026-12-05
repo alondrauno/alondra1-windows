@@ -10,6 +10,8 @@
   #define MyOutput "HeyGenda-dev-setup"
   #define MyLinkScheme "alondra1-dev"
   #define MySource "..\artifacts\win-x64-dev"
+  ; The app's data folder under Local AppData (HeyGenda.Core BuildEnvironment.DataFolder).
+  #define MyDataFolder "alondra1-dev"
 #else
   #define MyAppName "Hey Genda"
   ; Keep this id: it is what lets a newer setup upgrade an existing Hey Genda installation in place.
@@ -17,6 +19,7 @@
   #define MyOutput "HeyGenda-setup"
   #define MyLinkScheme "heygenda"
   #define MySource "..\artifacts\win-x64"
+  #define MyDataFolder "heygenda"
 #endif
 
 [Setup]
@@ -94,7 +97,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch Hey Genda"; Flags: nowai
 
 [Messages]
 WelcomeLabel1=Welcome to Hey Genda
-WelcomeLabel2=Hey Genda brings your mail, calendar, tasks, notes, and contacts together in one calm, local-first app.%n%nThis will install [name/ver] on your computer. Your settings and data stay in their own folder and are kept across updates.
+WelcomeLabel2=Hey Genda is your personal to-do app: tasks, lists and daily plans, local first. Mail and Notes are optional.%n%nThis will install [name/ver] on your computer. Your settings and data stay in their own folder and are kept across updates.
 FinishedHeadingLabel=Hey Genda is ready
 FinishedLabelNoIcons=Setup has installed [name] on your computer.
 FinishedLabel=Setup has installed [name] on your computer. Open it from the Start menu or the shortcut.
@@ -109,8 +112,117 @@ const
   HeyGendaChrome = $00FAF4F6;
   HeyGendaPage   = $00FEF9FB;
 
+// ---------- Choose your features (Todo-first desktop spec INST-01, INST-02) ----------
+// To-do is always installed and on. Mail and Notes are off unless chosen here or with the silent option
+//   /MODULES=mail | notes | mail,notes | todo      (empty or absent: To-do only; any other name stops setup, exit code 1)
+// The choice is handed to the app in {localappdata}\<data folder>\installer-features.json for this Windows user and
+// read once at its next start. The page and the option apply only to a profile that never chose: an update, repair or
+// reinstall over existing Hey Genda data keeps the choices made there (change them in Settings > Features).
+var
+  FeaturesPage: TInputOptionWizardPage;
+  ModulesMail, ModulesNotes: Boolean;
+
+function DataFile(const Name: String): String;
+begin
+  Result := ExpandConstant('{localappdata}\{#MyDataFolder}\') + Name;
+end;
+
+// A profile that already chose, or that holds data of an earlier version (the app migrates that one itself).
+function ProfileHasChoices: Boolean;
+begin
+  Result := FileExists(DataFile('features.json')) or FileExists(DataFile('config.json'))
+    or FileExists(DataFile('todo.db')) or FileExists(DataFile('personal.db'));
+end;
+
+// Reads /MODULES=. False when it names something unknown.
+function ParseModules(Value: String): Boolean;
+var
+  Part: String;
+  Comma: Integer;
+begin
+  Result := True;
+  ModulesMail := False;
+  ModulesNotes := False;
+  Value := Lowercase(Value);
+  while Value <> '' do
+  begin
+    Comma := Pos(',', Value);
+    if Comma = 0 then
+    begin
+      Part := Trim(Value);
+      Value := '';
+    end
+    else
+    begin
+      Part := Trim(Copy(Value, 1, Comma - 1));
+      Value := Copy(Value, Comma + 1, Length(Value));
+    end;
+    if Part = 'mail' then
+      ModulesMail := True
+    else if Part = 'notes' then
+      ModulesNotes := True
+    else if (Part <> 'todo') and (Part <> '') then
+      Result := False;
+  end;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := ParseModules(ExpandConstant('{param:MODULES|}'));
+  if not Result then
+    SuppressibleMsgBox('Unknown module in /MODULES=. Use todo, mail and notes, separated by commas.', mbError, MB_OK, IDOK);
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (FeaturesPage <> nil) and (PageID = FeaturesPage.ID) and ProfileHasChoices;
+end;
+
+function BoolJson(Value: Boolean): String;
+begin
+  if Value then
+    Result := 'true'
+  else
+    Result := 'false';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Mail, Notes: Boolean;
+begin
+  // Written only when the installation is done (cancelling changes nothing) and only for a profile that never chose.
+  if (CurStep <> ssPostInstall) or ProfileHasChoices then
+    exit;
+  if WizardSilent then
+  begin
+    Mail := ModulesMail;
+    Notes := ModulesNotes;
+  end
+  else
+  begin
+    Mail := FeaturesPage.Values[1];
+    Notes := FeaturesPage.Values[2];
+  end;
+  ForceDirectories(ExpandConstant('{localappdata}\{#MyDataFolder}'));
+  SaveStringToFile(DataFile('installer-features.json'),
+    '{"schemaVersion":1,"modules":{"todo":true,"mail":' + BoolJson(Mail) + ',"notes":' + BoolJson(Notes) + '},"origin":"installer"}', False);
+end;
+
 procedure InitializeWizard;
 begin
+  FeaturesPage := CreateInputOptionPage(wpSelectDir, 'Choose your features',
+    'To-do is always included. Add optional tools if you want them.',
+    'Hey Genda is ready for your tasks. Add optional tools if you want to use more of Hey Genda on this computer. You can change these anytime in Settings.',
+    False, False);
+  FeaturesPage.Add('To-do (always included): organize your tasks, lists and daily plans.');
+  FeaturesPage.Add('Mail: manage your email from Hey Genda.');
+  FeaturesPage.Add('Notes: create and organize standalone notes.');
+  FeaturesPage.Values[0] := True;
+  FeaturesPage.CheckListBox.ItemEnabled[0] := False;
+  // Unchecked on a new installation; preselected only by an explicit /MODULES= option.
+  FeaturesPage.Values[1] := ModulesMail;
+  FeaturesPage.Values[2] := ModulesNotes;
+
   WizardForm.Color := HeyGendaChrome;
   WizardForm.WelcomePage.Color := HeyGendaPage;
   WizardForm.FinishedPage.Color := HeyGendaPage;

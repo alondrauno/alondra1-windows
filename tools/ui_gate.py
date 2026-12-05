@@ -51,9 +51,10 @@ SCREENS = {
     "planned": ["--open=To-do", "--select=smart:Planned"],
     "list": ["--open=To-do", "--select=list-name:Summer vacation"],
     "task": ["--open=To-do", "--select=list-name:Summer vacation", "--detail=Make a packing list"],
-    "notes": ["--open=Notes"],
-    "calendar": ["--open=Calendar"],
-    "settings": ["--open=To-do", "--dialog=settings"],
+    # A new profile is To-do only (Todo-first desktop spec): screens of the optional modules turn them on for the run.
+    "notes": ["--features=mail,notes", "--open=Notes"],
+    "calendar": ["--features=mail,notes", "--open=Calendar"],
+    "settings": ["--open=To-do", "--dialog=settings"],  # opens on Settings > Features
 }
 
 

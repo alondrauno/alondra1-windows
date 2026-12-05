@@ -1006,6 +1006,7 @@
                         <DataTemplate>
                           <DockPanel Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" VerticalAlignment="Center"
+                                    Visibility="{Binding DataContext.NotesOn, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"
                                     Command="{Binding DataContext.MeetingNotesCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                     AutomationProperties.Name="{Binding Subject, StringFormat='Meeting notes for {0}'}" ToolTip="Open or start this meeting's notes">
                               <StackPanel Orientation="Horizontal"><ui:HeyGendaIcon Kind="Notes" IconSize="15" Margin="0,0,6,0"/><TextBlock Text="Meeting notes"/></StackPanel>

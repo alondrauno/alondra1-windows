@@ -22,6 +22,13 @@ public sealed class CloudSyncEngine(TaskBoard board, ICloudSyncStore store, Clou
     public long MaxTaskFileBytes { get; private set; } = 25L << 20;
     public int MaxTaskFilesPerTask { get; private set; } = 10;
 
+    /// <summary>
+    /// False while the Notes module is off on this PC (Todo-first desktop spec): pictures of notes are not downloaded.
+    /// Note records still arrive with the tasks (one change feed for both, so nothing is skipped or lost) and their
+    /// pictures are queued; they download once Notes is on again.
+    /// </summary>
+    public Func<bool> NotesActive { get; set; } = () => true;
+
     /// <summary>Push requests stay below the server's 8 MiB body limit (rich notes can be large).</summary>
     private const int MaxPushBytes = 6 << 20;
     private const int MaxDownloadsPerRun = 200;
@@ -533,7 +540,7 @@ public sealed class CloudSyncEngine(TaskBoard board, ICloudSyncStore store, Clou
     /// <summary>Downloads pictures of notes from other devices (a few per run; the rest next time).</summary>
     private async Task DownloadAssetsAsync(string tenant, CancellationToken ct)
     {
-        if (assets is null)
+        if (assets is null || !NotesActive())
             return;
         var pending = await PendingDownloadsAsync(ct).ConfigureAwait(true);
         if (pending.Count == 0)

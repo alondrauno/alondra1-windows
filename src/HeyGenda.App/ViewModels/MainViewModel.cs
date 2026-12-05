@@ -35,14 +35,11 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(AppServices services)
     {
         _services = services;
-        Workspaces =
-        [
-            new WorkspaceChoice("Mail", "\uE715", false, "Mail", "Search mail"),
-            new WorkspaceChoice("Calendar", "\uE787", false, "Calendar", "Search calendar"),
-            new WorkspaceChoice("To-do", "\uE9D5", false, "Todo", "Search tasks"),
-            new WorkspaceChoice("Notes", "\uE70B", false, "Notes", "Search notes"),
-            new WorkspaceChoice("Contacts", "\uE77B", false, "Contacts", "Search contacts"),
-        ];
+        // Todo-first desktop: To-do is always there and comes first. Mail (with Calendar and Contacts, which come from
+        // the mail accounts) and Notes are optional modules; a module that is off has no tab, shortcut or search entry.
+        Workspaces = [];
+        BuildWorkspaces();
+        services.Features.Changed += OnFeatureChanged;
         // Chat is not offered (Mail UI spec \u00A72.1): no tab, shortcut or search entry. Its code and data are kept.
         SelectWorkspaceCommand = new RelayCommand<string>(SelectWorkspace);
         NewMailCommand = new RelayCommand(() => ComposeRequested?.Invoke(new OutgoingMail
@@ -88,11 +85,114 @@ public sealed partial class MainViewModel : ObservableObject
                 _services.Config.Layout.SearchReach = reach.ToString();
                 SaveConfig();
             });
+        Search.Available = AvailableSearchModules;
         Search.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(GlobalSearchViewModel.Placeholder))
                 OnPropertyChanged(nameof(SearchPlaceholder));
         };
+        // The app opens on To-do (My Day): header, search and selectors start in To-do, never in Mail.
+        SelectWorkspace("To-do");
+    }
+
+    // ---------- Optional modules (Todo-first desktop spec) ----------
+
+    /// <summary>Which optional modules are on for this Windows user.</summary>
+    public HeyGenda.Core.Features.FeatureService Features => _services.Features;
+
+    /// <summary>Mail, and the Calendar and Contacts of the mail accounts, are on.</summary>
+    public bool MailOn => _services.Features.Mail;
+
+    /// <summary>Standalone Notes are on.</summary>
+    public bool NotesOn => _services.Features.Notes;
+
+    /// <summary>Raised after a module was turned on or off (the window rebuilds menus and selectors).</summary>
+    public event Action? FeaturesChanged;
+
+    private static readonly WorkspaceChoice[] AllWorkspaces =
+    [
+        new("To-do", "\uE9D5", false, "Todo", "Search tasks"),
+        new("Mail", "\uE715", false, "Mail", "Search mail"),
+        new("Calendar", "\uE787", false, "Calendar", "Search calendar"),
+        new("Notes", "\uE70B", false, "Notes", "Search notes"),
+        new("Contacts", "\uE77B", false, "Contacts", "Search contacts"),
+    ];
+
+    /// <summary>Whether a workspace is available now: To-do always; Mail, Calendar and Contacts with Mail; Notes with Notes.</summary>
+    public bool IsWorkspaceOn(string? name) => name switch
+    {
+        "To-do" => true,
+        "Mail" or "Calendar" or "Contacts" => MailOn,
+        "Notes" => NotesOn,
+        _ => false,
+    };
+
+    private void BuildWorkspaces()
+    {
+        Workspaces.Clear();
+        foreach (var workspace in AllWorkspaces.Where(w => IsWorkspaceOn(w.Name)))
+        {
+            workspace.IsSelected = workspace.Name == WorkspaceName;
+            Workspaces.Add(workspace);
+        }
+    }
+
+    private IReadOnlyCollection<SearchModule> AvailableSearchModules() =>
+        SearchScopes.AllModules.Where(module => IsWorkspaceOn(SearchScopes.WorkspaceOf(module))).ToList();
+
+    /// <summary>
+    /// A module was turned on or off in Settings → Features. Off: its tabs, results and loaded content go at once and
+    /// nothing new of it starts (a mail sync already running finishes; nothing is deleted). On: it starts right away.
+    /// </summary>
+    private void OnFeatureChanged(HeyGenda.Core.Features.OptionalModule module, bool on)
+    {
+        BuildWorkspaces();
+        if (!IsWorkspaceOn(WorkspaceName))
+            SelectWorkspace("To-do");
+        if (module == HeyGenda.Core.Features.OptionalModule.Mail)
+        {
+            if (on)
+                _ = StartMailAsync();
+            else
+                StopMail();
+        }
+
+        Search.ModulesChanged();
+        SetShellWidth(_shellWidth);
+        RaiseChrome();
+        OnPropertyChanged(nameof(MailOn));
+        OnPropertyChanged(nameof(NotesOn));
+        FeaturesChanged?.Invoke();
+    }
+
+    private async Task StartMailAsync()
+    {
+        RefreshAccountChoices();
+        HeyGenda.Core.Config.ConfigWorkflow.NormalizeMailLayout(_services.Config);
+        Scope = (IsDemo ? null : MailScope.Parse(_services.Config.Layout.MailScope)) ?? MailScope.UnifiedInbox;
+        if (!Scope.IsUnified && MailAccounts.All(a => a.Id != Scope.AccountId))
+            Scope = MailScope.UnifiedInbox;
+        RaiseScope();
+        await RefreshNavigationAsync().ConfigureAwait(true);
+        await ReloadMessagesAsync().ConfigureAwait(true);
+        LoadOrganizerDemoOrEmpty();
+        ReadAttachmentTextSoon();
+        RaiseChrome();
+    }
+
+    /// <summary>Mail off: what was loaded for Mail, Calendar and Contacts leaves the screen; the data stays on this PC.</summary>
+    private void StopMail()
+    {
+        SelectMessage(null);
+        Messages.Clear();
+        _events = [];
+        _contacts = [];
+        Days.Clear();
+        AgendaEvents.Clear();
+        VisibleContacts.Clear();
+        Tasks.Clear();
+        OrganizerNotice = "";
+        OnPropertyChanged(nameof(OrganizerNotice));
     }
 
     /// <summary>The shared header search (Mail UI spec §8).</summary>
@@ -162,11 +262,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
     public event Action<AccountConfig?>? AccountRequested;
 
-    public string WorkspaceName { get; private set; } = "Mail";
-    public string WorkspaceGlyph { get; private set; } = "\uE715";
-    public bool IsMail { get; private set; } = true;
+    public string WorkspaceName { get; private set; } = "To-do";
+    public string WorkspaceGlyph { get; private set; } = "\uE9D5";
+    public bool IsMail { get; private set; }
     public bool IsCalendar { get; private set; }
-    public bool IsTasks { get; private set; }
+    public bool IsTasks { get; private set; } = true;
     public bool IsNotes { get; private set; }
     public bool IsContacts { get; private set; }
     public bool IsDemo => _services.Config.DemoMode && _services.Config.Accounts.Count == 0;
@@ -831,15 +931,20 @@ public sealed partial class MainViewModel : ObservableObject
         else
             _month = new DateTime(App.Today.Year, App.Today.Month, 1);
         _chosenDay = IsDemo ? 15 : App.Today.Day;
-        RefreshAccountChoices();
-        HeyGenda.Core.Config.ConfigWorkflow.NormalizeMailLayout(_services.Config);
-        Scope = (IsDemo ? null : MailScope.Parse(_services.Config.Layout.MailScope)) ?? MailScope.UnifiedInbox;
-        if (!Scope.IsUnified && MailAccounts.All(a => a.Id != Scope.AccountId))
-            Scope = MailScope.UnifiedInbox;
-        RaiseScope();
-        await RefreshNavigationAsync().ConfigureAwait(true);
-        await ReloadMessagesAsync().ConfigureAwait(true);
-        LoadOrganizerDemoOrEmpty();
+        // Mail off: no mailbox is read, listed or indexed (Todo-first desktop spec LIFE-01).
+        if (MailOn)
+        {
+            RefreshAccountChoices();
+            HeyGenda.Core.Config.ConfigWorkflow.NormalizeMailLayout(_services.Config);
+            Scope = (IsDemo ? null : MailScope.Parse(_services.Config.Layout.MailScope)) ?? MailScope.UnifiedInbox;
+            if (!Scope.IsUnified && MailAccounts.All(a => a.Id != Scope.AccountId))
+                Scope = MailScope.UnifiedInbox;
+            RaiseScope();
+            await RefreshNavigationAsync().ConfigureAwait(true);
+            await ReloadMessagesAsync().ConfigureAwait(true);
+            LoadOrganizerDemoOrEmpty();
+        }
+
         Todo.Refresh();
         UpdateStatus(IsDemo ? "Sample data" : "Ready");
         RaiseChrome();
@@ -847,9 +952,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void SelectWorkspace(string? name)
     {
-        // An unknown module (for example "Chat" from an earlier version) opens Mail.
-        if (name is null || Workspaces.All(item => item.Name != name))
-            name = "Mail";
+        // An unknown module (for example "Chat" from an earlier version) or one that is off opens To-do: never Mail or
+        // Notes, and never turns a module on (Todo-first desktop spec LIFE-02).
+        if (name is null || !IsWorkspaceOn(name) || Workspaces.All(item => item.Name != name))
+            name = "To-do";
         WorkspaceName = name;
         WorkspaceGlyph = Workspaces.First(item => item.Name == name).Glyph;
         IsMail = name == "Mail";
@@ -860,7 +966,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var workspace in Workspaces)
             workspace.IsSelected = workspace.Name == name;
         SetShellWidth(_shellWidth);
-        Search?.SetModule(SearchScopes.FromWorkspace(name) ?? SearchModule.Mail);
+        Search?.SetModule(SearchScopes.FromWorkspace(name) ?? SearchModule.Todo);
         RaiseChrome();
         if (!IsDemo && !IsMail && !IsTasks && !IsNotes)
             _ = LoadOrganizerAsync();
@@ -1046,6 +1152,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task SyncAsync()
     {
+        // Mail off: no mail sync starts (F5, the sync button and diagnostics alike).
+        if (!MailOn)
+            return;
         if (IsDemo)
         {
             UpdateStatus("Sample data");
@@ -1636,8 +1745,18 @@ public sealed partial class MainViewModel : ObservableObject
     public static string EventRef(CalendarEntry e) => HeyGenda.Core.Tags.TagRules.MailRef(e.AccountId, "event:" + e.Id, "", 0);
 
     /// <summary>One tagged item for the Tags view: its module, title, a detail line and how to open it.</summary>
-    public HeyGenda.App.Tags.TaggedItem ResolveTagged(HeyGenda.Core.Tags.TagLink link)
+    /// <summary>Null for an item of a module that is off: it is not listed (its tag stays).</summary>
+    public HeyGenda.App.Tags.TaggedItem? ResolveTagged(HeyGenda.Core.Tags.TagLink link)
     {
+        var module = link.ObjectType switch
+        {
+            HeyGenda.Core.Tags.TagRules.Mail => "Mail",
+            HeyGenda.Core.Tags.TagRules.Note => "Notes",
+            HeyGenda.Core.Tags.TagRules.Task => "To-do",
+            _ => "Calendar",
+        };
+        if (!IsWorkspaceOn(module))
+            return null;
         switch (link.ObjectType)
         {
             case HeyGenda.Core.Tags.TagRules.Mail:
@@ -1836,6 +1955,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task LoadOrganizerAsync()
     {
+        // Calendar, Contacts and account tasks come from the mail accounts: nothing is fetched while Mail is off.
+        if (!MailOn)
+            return;
         var account = OrganizerAccount();
         if (account is null)
         {
@@ -2070,6 +2192,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public async Task<(IReadOnlyList<CalendarEntry> Events, IReadOnlyList<ContactEntry> Contacts)> LinkTargetsAsync()
     {
+        if (!MailOn)
+            return ([], []); // the mail accounts are not contacted while Mail is off
         if (IsDemo)
             return (SampleCatalog.Events().ToList(), SampleCatalog.Contacts().ToList());
         var events = new List<CalendarEntry>();
@@ -2115,7 +2239,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Notes spec §11: the event's meeting notes (the linked note, or a new one from the meeting template).</summary>
     private async Task OpenMeetingNotesAsync(AgendaEvent? item)
     {
-        if (item is null || !Notes.IsAvailable)
+        if (item is null || !Notes.IsAvailable || !NotesOn)
             return;
         var e = item.Entry;
         SelectWorkspace("Notes");
@@ -2125,6 +2249,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Opens the Calendar on the day of a linked event.</summary>
     public void OpenCalendarAt(DateTimeOffset when)
     {
+        if (!MailOn)
+            return;
         SelectWorkspace("Calendar");
         _month = new DateTime(when.Year, when.Month, 1);
         _chosenDay = when.Day;
@@ -2134,6 +2260,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Opens Contacts filtered to a name.</summary>
     public void OpenContact(string name)
     {
+        if (!MailOn)
+            return;
         SelectWorkspace("Contacts");
         ApplyContactQuery(name);
         ContactQueryChanged?.Invoke(name);
@@ -2144,6 +2272,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Opens a message a note links to, when it is in the list on this PC. False when it is not.</summary>
     public bool OpenMessageById(string id, string? accountId)
     {
+        if (!MailOn)
+            return false;
         var found = Messages.FirstOrDefault(m => (m.MessageId == id || $"{m.FolderId}/{m.Uid}" == id) && (accountId is null || m.AccountId == accountId));
         if (found is null)
             return false;
@@ -2230,7 +2360,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public void ReadAttachmentTextSoon()
     {
-        if (IsDemo || _attachmentReading is { IsCompleted: false })
+        if (IsDemo || !MailOn || _attachmentReading is { IsCompleted: false })
             return;
         _attachmentReading = Task.Run(async () =>
         {
@@ -2282,6 +2412,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public async Task<bool> OpenSearchHitAsync(SearchHit hit)
     {
+        // A result of a module that is off never opens it (and is not offered: the search leaves such modules out).
+        if (!IsWorkspaceOn(SearchScopes.WorkspaceOf(hit.Module)))
+            return false;
         switch (hit.Module)
         {
             case SearchModule.Mail:
@@ -2325,7 +2458,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Creates a note from the selected email (text, and pictures when asked). Only on the user's request.</summary>
     public async Task CreateNoteFromMailAsync(bool withPictures)
     {
-        if (SelectedMessage is not { } message || Notes is null)
+        if (SelectedMessage is not { } message || Notes is null || !NotesOn || !MailOn)
             return;
         var text = ReaderBody ?? "";
         var pictures = new List<(string Name, byte[] Data)>();
@@ -2495,7 +2628,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void ConfigStoreSave() => SaveConfig();
 
     /// <summary>Loads To Do or Google Tasks for the "Account tasks" view. Local tasks never call a provider.</summary>
-    public Task RefreshAccountTasksAsync() => IsDemo || !IsTasks ? Task.CompletedTask : LoadOrganizerAsync();
+    public Task RefreshAccountTasksAsync() => IsDemo || !IsTasks || !MailOn ? Task.CompletedTask : LoadOrganizerAsync();
 
     public void ServicesRefresh() => _services.RefreshOAuth();
 
@@ -2672,6 +2805,9 @@ public sealed class AppServices
     public required HeyGenda.Core.Sync.SyncCoordinator Sync { get; set; }
     public required HeyGenda.Core.Ports.SessionCache Cache { get; init; }
 
+    /// <summary>Which optional modules (Mail, Notes) are on for this Windows user; To-do is always on.</summary>
+    public required HeyGenda.Core.Features.FeatureService Features { get; init; }
+
     /// <summary>Local tasks (todo.db). Null only when the file could not be opened; <see cref="TaskStoreError"/> says why.</summary>
     public SqliteTaskStore? TaskStore { get; init; }
     public TaskFileStore? TaskFiles { get; init; }
@@ -2729,10 +2865,12 @@ public sealed class AppServices
         Sync = new SyncCoordinator(Mail, Store, Cache, Secrets, OAuth, new HeyGenda.Core.Ports.SystemClock(), new NullConflicts()) { Rules = Rules };
     }
 
-    public static async Task<AppServices> CreateAsync(string? home = null)
+    /// <param name="sessionFeatures">Modules for this run only, never saved (sample data and snapshot runs): "todo", "mail", "notes".</param>
+    public static async Task<AppServices> CreateAsync(string? home = null, HeyGenda.Core.Features.FeatureState? sessionFeatures = null)
     {
         var root = home ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), HeyGenda.Core.BuildEnvironment.DataFolder);
         Directory.CreateDirectory(root);
+        var existingProfile = new[] { "config.json", "personal.db", "todo.db" }.Any(name => File.Exists(Path.Combine(root, name)));
         var configStore = new ConfigFileStore(root);
         var config = configStore.Load();
         var store = new SqlitePersonalStore(Path.Combine(root, "personal.db"));
@@ -2746,6 +2884,24 @@ public sealed class AppServices
         var sync = new SyncCoordinator(mail, store, cache, secrets, oauth, new HeyGenda.Core.Ports.SystemClock(), new NullConflicts());
         var (taskStore, taskFiles, board, taskError) = await OpenTasksAsync(root).ConfigureAwait(false);
         var (notesBoard, noteAssets) = await OpenNotesAsync(config, taskStore, root).ConfigureAwait(false);
+        // Before any navigation or optional service exists: the modules of this Windows user (Todo-first desktop spec).
+        var featureStore = new HeyGenda.Core.Features.FeatureStore(root);
+        var featureState = sessionFeatures ?? HeyGenda.Core.Features.FeatureBootstrap.Resolve(featureStore,
+            () => new HeyGenda.Core.Features.FeatureEvidence(existingProfile, config.Accounts.Count, notesBoard?.Notes.Count ?? 0), DateTimeOffset.UtcNow);
+        var features = new HeyGenda.Core.Features.FeatureService(featureState, sessionFeatures is null ? featureStore : null, () => DateTimeOffset.UtcNow);
+        // Emptying the Notes trash is Notes work: only while Notes is on.
+        if (notesBoard is not null && features.Notes && config.Notes.TrashRetentionDays > 0)
+        {
+            try
+            {
+                await notesBoard.PurgeTrashAsync(TimeSpan.FromDays(config.Notes.TrashRetentionDays)).ConfigureAwait(false);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException ex)
+            {
+                Debug.WriteLine("Notes trash not emptied: " + ex.Message);
+            }
+        }
+
         var tagBoard = await OpenTagsAsync(taskStore).ConfigureAwait(false);
         var rules = new HeyGenda.Core.Rules.MailRuleService(store, tagBoard, new HeyGenda.Core.Ports.SystemClock());
         try
@@ -2761,6 +2917,8 @@ public sealed class AppServices
         rules.BlocklistEnabled = !config.Reading.BlocklistOff;
         sync.Rules = rules;
         var (cloudApi, cloudAccount, cloudSync, discovery, endpoints) = CreateCloud(config, secrets, taskStore, board, notesBoard, noteAssets, taskFiles, root, tagBoard);
+        if (cloudSync is not null)
+            cloudSync.NotesActive = () => features.Notes;
         var signIn = new SignInState { SignedIn = cloudAccount is not null && await cloudAccount.IsSignedInAsync(CancellationToken.None).ConfigureAwait(false) };
         var usage = cloudAccount is not null && !config.DemoMode
             ? new HeyGenda.Core.Telemetry.UsageStatistics(new HeyGenda.Core.Telemetry.FileUsageStatisticsStore(Path.Combine(root, "usage-statistics.json")),
@@ -2771,6 +2929,7 @@ public sealed class AppServices
             : null;
         return new AppServices
         {
+            Features = features,
             Usage = usage,
             SignIn = signIn,
             Discovery = discovery,
@@ -2892,8 +3051,6 @@ public sealed class AppServices
         try
         {
             await notes.LoadAsync().ConfigureAwait(false);
-            if (config.Notes.TrashRetentionDays > 0)
-                await notes.PurgeTrashAsync(TimeSpan.FromDays(config.Notes.TrashRetentionDays)).ConfigureAwait(false);
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
